@@ -169,6 +169,7 @@ const HELP = `NODE TERMINAL — available commands:
   decode <base64|hex|rot13> <text>, log (in a repo), verify <sha>
   pipes: | grep, | head -n N, | tail -n N, | sort [-nr], | uniq [-c], | wc [-l], | cut -d D -f N
   redirect: command > note.txt (writes a private note to your overlay)
+  collect FILE — file a terminal file as evidence
   connect <host>, logout, clear, history — handled by your session
 Everything here is a simulation inside the game world.`;
 
@@ -200,6 +201,9 @@ export function exec(
   // Client-side commands: accepted, nothing to compute server-side.
   if (cmd === "clear" || cmd === "history" || cmd === "logout") {
     return { output: "", cwd, overlayPatch, events };
+  }
+  if (cmd === "collect") {
+    throw new ExecError("collect is handled by your session; usage: collect FILE (agents: iz_collect)");
   }
   if (cmd === "connect") {
     throw new ExecError("connect is handled by your session; usage: connect <host>");

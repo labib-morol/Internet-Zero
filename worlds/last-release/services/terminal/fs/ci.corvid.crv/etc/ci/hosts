@@ -1,0 +1,7 @@
+# static host table for manual build sources
+# address      host          assigned to
+10.0.1.10      build-room    shared (office build room)
+10.0.4.11      ws-eng-01     ines.okafor
+10.0.4.17      ws-dev-04     dev.malhotra
+10.0.4.23      lt-juno-02    juno.park (laptop)
+10.0.4.30      ws-eng-03     spare

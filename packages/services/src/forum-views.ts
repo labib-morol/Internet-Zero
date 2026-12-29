@@ -1,5 +1,6 @@
 import type { WorldBundle, RuntimeState, NotFound, Collectible, ForumBoard, ViewModel } from "@iz/schema";
 import { artifactVisible } from "@iz/runtime";
+import { compileMarkdown } from "./markdown.js";
 import type { IsUnlocked } from "@iz/runtime";
 
 function postVisible(bundle: WorldBundle, state: RuntimeState, artifactId: string, now: string): boolean {
@@ -63,6 +64,29 @@ export function forumView(
 
   const thread = board.threads.find((t) => t.id === segments[1]);
   if (thread === undefined) return notFound;
+
+  // /board/thread/post/history: earlier revisions of one post.
+  if (segments.length === 4 && segments[3] === "history") {
+    const post = thread.posts.find((p) => p.id === segments[2]);
+    const historyId = `${segments[2]}-history`;
+    if (post === undefined || post.deleted || post.edits.length === 0) return notFound;
+    if (!postVisible(bundle, state, post.id, now) || !postVisible(bundle, state, historyId, now)) return notFound;
+    const options = { allowedHosts: new Set(bundle.world.hosts.map((h) => h.host)) };
+    const identity = bundle.identities.find((i) => i.id === post.author);
+    return {
+      view: "forum-post-history",
+      host,
+      artifactId: historyId,
+      boardId: board.id,
+      threadId: thread.id,
+      threadTitle: thread.title,
+      postId: post.id,
+      author: { identityId: post.author, displayName: identity?.displayName ?? post.author, deleted: identity?.deleted ?? false },
+      revisions: post.edits.map((edit) => ({ at: edit.at, ast: compileMarkdown(edit.body, options) })),
+      current: { at: post.edits[post.edits.length - 1]!.at, ast: bundle.artifacts.find((a) => a.id === post.id)!.ast },
+    };
+  }
+  if (segments.length !== 2) return notFound;
   const posts = thread.posts
     .filter((post) => postVisible(bundle, state, post.id, now))
     .map((post) => {
@@ -90,6 +114,9 @@ export function forumView(
 }
 
 export function forumCollectibles(view: ViewModel): Collectible[] {
+  if ("view" in view && view.view === "forum-post-history") {
+    return [{ artifactId: view.artifactId, label: `Edit history of a post by ${view.author.displayName}` }];
+  }
   if ("view" in view && view.view === "forum-thread") {
     return view.posts
       .filter((post) => !post.deleted)

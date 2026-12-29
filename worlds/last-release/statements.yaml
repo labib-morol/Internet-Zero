@@ -1,0 +1,15 @@
+# The forged confession and the edited incident post are false; Ines's custody
+# comment on #88 is true.
+- artifact: a.m-confession
+  speaker: p.juno
+  proposition: { subject: o.release, predicate: pushedBy, object: p.juno }
+  truthful: false
+- artifact: a.tb-incident
+  speaker: p.halvard
+  proposition: { subject: o.release, predicate: pushedBy, object: p.juno }
+  truthful: false
+- artifact: a.quill.issue.88
+  speaker: p.ines
+  proposition: { subject: o.rk7, predicate: heldBy, object: p.dev }
+  truthful: true
+  fact: f.keyholder

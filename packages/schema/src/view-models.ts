@@ -349,7 +349,22 @@ export const ForumThreadView = z.strictObject({
 });
 export type ForumThreadView = z.infer<typeof ForumThreadView>;
 
-export const ForumView = z.discriminatedUnion("view", [ForumBoardListView, ForumBoardView, ForumThreadView]);
+/** Earlier revisions of one post, oldest first (GHOSTBOARD keeps them all). */
+export const ForumPostHistoryView = z.strictObject({
+  view: z.literal("forum-post-history"),
+  host: z.string(),
+  artifactId: z.string(),
+  boardId: z.string(),
+  threadId: z.string(),
+  threadTitle: z.string(),
+  postId: z.string(),
+  author: IdentityRef,
+  revisions: z.array(z.strictObject({ at: IsoTime, ast: SafeNodeSchema })),
+  current: z.strictObject({ at: IsoTime, ast: SafeNodeSchema }),
+});
+export type ForumPostHistoryView = z.infer<typeof ForumPostHistoryView>;
+
+export const ForumView = z.discriminatedUnion("view", [ForumBoardListView, ForumBoardView, ForumThreadView, ForumPostHistoryView]);
 export type ForumView = z.infer<typeof ForumView>;
 
 export const ViewModel = z.union([

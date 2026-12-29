@@ -91,6 +91,12 @@ export function titleFromView(view: ViewModel, artifactId: string): string | und
       return view.doc.id === artifactId ? view.doc.title : undefined;
     case "terminal":
       return undefined;
+    case "forum-thread":
+      return view.posts.some((p) => p.artifactId === artifactId) ? view.title : undefined;
+    case "forum-post-history":
+      return view.artifactId === artifactId ? `${view.threadTitle} (edit history)` : undefined;
+    default:
+      return undefined;
   }
 }
 

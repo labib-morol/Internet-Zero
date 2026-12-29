@@ -1,0 +1,18 @@
+QUEUE ci-01
+
+build=2045
+requested: 2026-11-30T03:33Z
+requested-by: juno.park
+source: 10.0.4.23 (lt-juno-02)
+target: quill 2.4.2
+sign: RK-7
+change: "revert telemetry: add a fallback sink for EU customers (for real this time)"
+status: WAITING FOR PASSPHRASE
+
+note from requester:
+  the laptop came back from auction with my key still on it.
+  RK-7 was never revoked. I am going to sign the fix myself,
+  with the key they said I stole. then everyone can read
+  this log and see whose name is on build 2041.
+
+  if you are reading this, you got here before Northgate did.

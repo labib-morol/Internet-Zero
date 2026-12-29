@@ -1,0 +1,20 @@
+- id: p.halvard
+  displayName: "Halvard Bright"
+  role: "CEO and co-founder"
+  bio: "Raised two rounds on the promise that quill would be the last log shipper anyone needed. Signs every email with a quote about trust."
+- id: p.ines
+  displayName: "Ines Okafor"
+  role: "CTO and co-founder"
+  bio: "Wrote the first version of quill on a train. Ran the key ceremonies herself and kept the threat model on paper."
+- id: p.dev
+  displayName: "Dev Malhotra"
+  role: "release engineer"
+  bio: "Owned the build pipeline, the release keys and the 2 a.m. pages. Joined from a bigger company in 2025."
+- id: p.juno
+  displayName: "Juno Park"
+  role: "engineering intern"
+  bio: "Summer intern who stayed on part-time. Wrote most of quill's tests and none of its signatures."
+- id: p.sasha
+  displayName: "Sasha Lindqvist"
+  role: "community volunteer"
+  bio: "Ran the GHOSTBOARD forum for quill users. Not a Corvid employee."

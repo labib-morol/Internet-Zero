@@ -1,0 +1,37 @@
+- id: r.last-release
+  title: "What happened to quill 2.4.1"
+  groups:
+    - id: A
+      slots:
+        - id: s.pusher
+          label: "Who built and signed the poisoned release?"
+          type: identity
+          fact: f.pushed-by
+          answers: ["p.dev", "Dev Malhotra"]
+        - id: s.date
+          label: "On what date did it ship? (YYYY-MM-DD)"
+          type: date
+          fact: f.push-date
+          answers: ["2026-09-18"]
+    - id: B
+      slots:
+        - id: s.blamed
+          label: "Who did Corvid blame in public?"
+          type: identity
+          fact: f.blamed
+          answers: ["p.juno", "Juno Park"]
+        - id: s.rewriter
+          label: "Who rewrote the incident statement?"
+          type: identity
+          fact: f.rewriter
+          answers: ["p.halvard", "Halvard Bright"]
+        - id: s.paid
+          label: "Who paid for the backdoor?"
+          type: choice
+          options:
+            - "Northgate Analytics"
+            - "FixPoint Repairs"
+            - "Lattice Labs"
+            - "Nobody: it was an honest mistake"
+          fact: f.paid
+          answers: ["Northgate Analytics"]

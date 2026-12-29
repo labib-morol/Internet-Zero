@@ -80,6 +80,7 @@ function serviceOfView(view: ViewModel | undefined): string {
     case "forum-board-list":
     case "forum-board":
     case "forum-thread":
+    case "forum-post-history":
       return "forum";
     default:
       return "archive";

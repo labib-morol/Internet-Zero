@@ -1,0 +1,17 @@
+# Who knows what. Halvard and Dev both know the truth and say otherwise.
+- holder: p.halvard
+  proposition: { subject: o.release, predicate: pushedBy, object: p.juno }
+  stance: lies_about
+  since: "2026-09-24T18:40:00Z"
+- holder: p.dev
+  proposition: { subject: o.release, predicate: pushedBy, object: p.juno }
+  stance: lies_about
+  since: "2026-09-24T16:10:00Z"
+- holder: p.ines
+  proposition: { subject: o.rk7, predicate: heldBy, object: p.dev }
+  stance: knows
+  since: "2026-09-01T17:05:00Z"
+- holder: p.halvard
+  proposition: { subject: o.release, predicate: paidBy, object: "Northgate Analytics" }
+  stance: knows
+  since: "2026-09-24T12:00:00Z"

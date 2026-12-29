@@ -62,13 +62,13 @@ export const FORUM_SERVICE: ServiceModule = {
               path: `${board.id}/${thread.id}/${post.id}/history`,
               kind: "forum-post",
               title: `${thread.title} — edit history`,
-              body: post.edits.map((edit) => `${edit.at}: ${edit.body}`).join("\n---\n"),
+              body: post.edits.map((edit) => `${edit.at}: ${safeText(compileMarkdown(edit.body, { allowedHosts: new Set(ctx.world.world.hosts.map((h) => h.host)) }))}`).join("\n---\n"),
               ast: compileMarkdown(
                 post.edits.map((edit) => `**${edit.at}**\n\n${edit.body}`).join("\n\n---\n\n"),
                 { allowedHosts: new Set(ctx.world.world.hosts.map((h) => h.host)) }
               ),
               meta: { board: board.id, thread: thread.id, historyOf: post.id, editedAt: lastEdit.at },
-              collectible: false,
+              collectible: true,
             });
           }
         }

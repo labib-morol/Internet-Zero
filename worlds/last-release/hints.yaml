@@ -1,0 +1,19 @@
+# Three tiers per gate. Costs 10 / 25 / 50.
+- { gate: g.release, tier: 1, cost: 10, text: "Read issue #91 on corvid/quill. The reporter names the commit message that adds the leak." }
+- { gate: g.release, tier: 2, cost: 25, text: "Open the commit history and find 'telemetry: add a fallback sink for EU customers'. Look at what the diff actually sends, and where." }
+- { gate: g.release, tier: 3, cost: 50, text: "Collect that telemetry commit from its own page. It is dated 2026-09-18 and signed with RK-7." }
+- { gate: g.keyholder, tier: 1, cost: 10, text: "The commit's author field is just text anyone can type. The signature is what counts: which key signed it?" }
+- { gate: g.keyholder, tier: 2, cost: 25, text: "RK-7 was issued in the key rotation commit on 2026-09-01. That commit points to an issue about custody." }
+- { gate: g.keyholder, tier: 3, cost: 50, text: "Issue #88: Ines says one person kept the RK-7 passphrase after the ceremony. The vault's keyserver dump says the same under its removable redaction." }
+- { gate: g.alibi, tier: 1, cost: 10, text: "DEADLETTER is open. Read Juno Park's inbox from mid-September, before the release." }
+- { gate: g.alibi, tier: 2, cost: 25, text: "A repair shop took Juno's laptop on 2026-09-15 and kept it until 2026-09-22. The commit is dated 2026-09-18." }
+- { gate: g.alibi, tier: 3, cost: 50, text: "Collect FixPoint's intake mail and the telemetry commit, then link the mail to the commit with the relation 'contradicts'." }
+- { gate: g.ci-pass, tier: 1, cost: 10, text: "The release runbook in the LIQUIDATION VAULT describes how the CI passphrase is made. Its rule is under a removable redaction." }
+- { gate: g.ci-pass, tier: 2, cost: 25, text: "The rule is: codename of the current release line, lowercase, then the build number of the last signed release. The repo README lists codenames; the release commits carry build numbers." }
+- { gate: g.ci-pass, tier: 3, cost: 50, text: "Version 2.4 is called Magpie. The last signed release is 2.4.1, build 2041. Join them with no space." }
+- { gate: g.trace, tier: 1, cost: 10, text: "Connected? Try ls /var/log/ci and cat the build log. grep works here." }
+- { gate: g.trace, tier: 2, cost: 25, text: "grep 2041 /var/log/ci/builds.log shows the source address of the manual build. Then look the address up." }
+- { gate: g.trace, tier: 3, cost: 50, text: "Read both /var/log/ci/builds.log and /etc/ci/hosts. 10.0.4.17 is ws-dev-04, Dev Malhotra's workstation." }
+- { gate: g.report, tier: 1, cost: 10, text: "Group A is about the build itself: the builder and the date. Group B is about the cover story." }
+- { gate: g.report, tier: 2, cost: 25, text: "Compare Halvard's incident post with its edit history, and read Dev's mail with Northgate." }
+- { gate: g.report, tier: 3, cost: 50, text: "Dev Malhotra built it on 2026-09-18. Corvid blamed Juno Park. Halvard Bright rewrote the post. Northgate Analytics paid." }

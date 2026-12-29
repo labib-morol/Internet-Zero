@@ -1,0 +1,91 @@
+# GHOSTBOARD: Corvid's community board. The incident post was edited 40 minutes
+# after posting; its history keeps the first version.
+boards:
+  - id: b.announcements
+    name: announcements
+    threads:
+      - id: th.release-241
+        title: "quill 2.4.1 is out (build 2041)"
+        posts:
+          - id: a.tb-release
+            author: id.release-forum
+            at: "2026-09-18T02:20:00Z"
+            body: |
+              **quill 2.4.1** is on the update channel. Build 2041, signed with
+              RK-7 (`C0:4F:17:9B:E2:08`). Released 2026-09-18.
+
+              Changes: a fallback sink so EU customers never lose a log line.
+          - id: a.tb-release-2
+            author: id.kai-forum
+            at: "2026-09-18T07:12:00Z"
+            body: "A fallback sink that nobody configured? Holding this one until I read the diff."
+      - id: th.incident
+        title: "Statement on the 2.4.1 incident"
+        pinned: true
+        posts:
+          - id: a.tb-incident
+            author: id.halvard-forum
+            at: "2026-09-24T18:00:00Z"
+            body: |
+              We have completed our review of the 2.4.1 incident.
+
+              An intern's laptop was compromised and used to push an unreviewed
+              change. The intern has admitted the mistake and has left Corvid.
+              Our release process itself was never at fault.
+
+              We are sorry. Upgrade to 2.4.2 as soon as it is out.
+
+              Halvard Bright, CEO
+            edits:
+              - at: "2026-09-24T18:40:00Z"
+                body: |
+                  We are reviewing the 2.4.1 incident.
+
+                  The release was signed with our RK-7 key. After the key
+                  rotation on 2026-09-01, only release engineering holds RK-7.
+                  We are investigating internally and will share what we find.
+
+                  Halvard Bright, CEO
+          - id: a.tb-incident-2
+            author: id.kai-forum
+            at: "2026-09-24T19:05:00Z"
+            body: |
+              An intern's laptop cannot sign with RK-7. Your own SECURITY.md
+              says only the release key signs releases. Who holds RK-7?
+          - id: a.tb-incident-3
+            author: id.ines-forum
+            at: "2026-09-24T19:31:00Z"
+            body: "I have been asked not to comment. Read issue #88."
+          - id: a.tb-incident-4
+            author: id.sasha-forum
+            at: "2026-09-24T20:02:00Z"
+            body: "Locking this thread. Corvid staff, please take this offline."
+  - id: b.community
+    name: community
+    threads:
+      - id: th.closing
+        title: "Corvid is closing?"
+        posts:
+          - id: a.tb-closing-1
+            author: id.kai-forum
+            at: "2026-10-09T18:30:00Z"
+            body: "Repo archived, site down. Liquidation notice says the assets go to auction. Anyone know who is buying quill?"
+          - id: a.tb-closing-2
+            author: id.sasha-forum
+            at: "2026-10-09T19:10:00Z"
+            body: "Board stays up read-only until the domain lapses. Goodbye, everyone."
+      - id: th.still-building
+        title: "ci.corvid.crv is still up"
+        posts:
+          - id: a.tb-still-1
+            author: id.nobody-forum
+            at: "2026-12-01T09:20:00Z"
+            body: |
+              Corvid has been dissolved for seven weeks and **ci.corvid.crv still
+              answers**. Something queued a build last night. Build 2045.
+
+              Nobody has the key. Nobody works there.
+          - id: a.tb-still-2
+            author: id.sasha-forum
+            at: "2026-12-01T09:24:00Z"
+            body: "That box should be dark. Whoever is reading this: the passphrase rule was in their runbook, and the runbook went to the liquidators."

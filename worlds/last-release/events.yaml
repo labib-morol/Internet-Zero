@@ -1,0 +1,11 @@
+# The build node never stopped. Twenty minutes in, someone notices on the forum;
+# once you have read build 2041, the build bot writes to the intern.
+- id: e.still-building
+  trigger: { kind: at, time: "2026-12-01T09:20:00Z" }
+  effects:
+    - { kind: reveal, artifact: a.tb-still-1 }
+    - { kind: reveal, artifact: a.tb-still-2 }
+- id: e.build-2045
+  trigger: { kind: after, gateSolved: g.trace }
+  effects:
+    - { kind: reveal, artifact: a.m-buildbot }
