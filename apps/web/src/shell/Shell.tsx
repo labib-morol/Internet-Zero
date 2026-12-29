@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LiveRegion, MenuBar, Window, announce, teamSocket, useSessionStore } from "@iz/ui";
+import { Breach, CalmToggle, FxLayers, LiveRegion, MenuBar, Whispers, Window, announce, fireBreach, teamSocket, useSessionStore } from "@iz/ui";
 import { BrowserWindow } from "../browser/BrowserWindow.js";
 import { parseAddress, useBrowserStore } from "../browser/store.js";
 import { TerminalWindow } from "../services/index.js";
@@ -81,6 +81,21 @@ export function Shell(): ReactNode {
   const [caseOpen, setCaseOpen] = useState(false);
   const didEntryNav = useRef(false);
 
+  // ACCESS GRANTED: a gate solved by anyone on the team after the desktop
+  // opened plays the breach fade once (decorative; the case file announces it).
+  const solvedIds = useSessionStore((s) => Object.keys(s.state?.solvedGates ?? {}).sort().join("|"));
+  const seenSolved = useRef<Set<string> | undefined>(undefined);
+  useEffect(() => {
+    const ids = solvedIds === "" ? [] : solvedIds.split("|");
+    if (seenSolved.current === undefined) {
+      seenSolved.current = new Set(ids);
+      return;
+    }
+    const fresh = ids.filter((id) => !seenSolved.current!.has(id));
+    for (const id of fresh) seenSolved.current.add(id);
+    if (fresh.length > 0) fireBreach("granted", "GATE OPEN", fresh.join(" · "));
+  }, [solvedIds]);
+
   // Live team stream (§12): one socket per session; REST dispatches merge the
   // same events, so the reducer's duplicate guard keeps state consistent.
   useEffect(() => {
@@ -134,8 +149,9 @@ export function Shell(): ReactNode {
     : windows.filter((w) => !w.minimized);
 
   return (
-    <div className="iz-root iz-desktop">
+    <div className="iz-root iz-desktop iz-fx-live">
       <MenuBar sessionName={sessionName} worldTitle={worldTitle} startedAt={startedAt} connection={connection}>
+        <CalmToggle />
         <button
           type="button"
           className="iz-btn iz-btn--quiet"
@@ -158,6 +174,7 @@ export function Shell(): ReactNode {
 
       <div style={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }}>
         <div className="iz-desktop__windows" style={{ position: "relative", flex: 1, minWidth: 0 }}>
+          <Whispers />
           {visibleWindows.map((win) => (
             <Window
               key={win.id}
@@ -179,9 +196,9 @@ export function Shell(): ReactNode {
             </Window>
           ))}
           {windows.length === 0 && (
-            <div style={{ padding: 24, color: "var(--iz-faint)" }}>
-              <p style={{ fontSize: 15, color: "var(--iz-dim)" }}>The desktop is quiet.</p>
-              <p>Open the Browser from the dock below{compact ? "" : ""}, or press Alt+1.</p>
+            <div className="iz-desktop__empty">
+              <p className="iz-desktop__empty-title">The desktop is quiet.</p>
+              <p>Too quiet. Open the Browser from the dock below, or press <kbd className="iz-kbd">Alt</kbd>+<kbd className="iz-kbd">1</kbd>.</p>
             </div>
           )}
         </div>
@@ -209,6 +226,8 @@ export function Shell(): ReactNode {
         <Dock apps={DOCK_ORDER} openIds={openIds} onActivate={onDockActivate} />
       )}
 
+      <FxLayers />
+      <Breach />
       {pendingRecoveryCode !== undefined && (
         <RecoveryModal code={pendingRecoveryCode} onConfirm={dismissRecoveryCode} />
       )}

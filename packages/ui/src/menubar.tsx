@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { WorldClock } from "./clock.js";
+import { GlitchText, Watcher } from "./fx.js";
 
 /**
  * Menu bar (§11.1): brand, session name, world title, world clock, connection
@@ -37,10 +38,20 @@ export function MenuBar({
 }: MenuBarProps): ReactNode {
   return (
     <header className="iz-menubar">
-      <span className="iz-menubar__brand">{brand}</span>
+      <span className="iz-menubar__brand">
+        <GlitchText text={brand} />
+      </span>
+      {worldTitle !== undefined && (
+        <span className="iz-menubar__world" title="Current case">
+          {worldTitle}
+        </span>
+      )}
       {sessionName !== undefined && <span className="iz-menubar__meta">{sessionName}</span>}
-      {worldTitle !== undefined && <span className="iz-menubar__meta">{worldTitle}</span>}
       <span className="iz-menubar__spacer" />
+      <span className="iz-menubar__live" aria-hidden="true">
+        <span className="iz-live-dot">●</span> LIVE
+      </span>
+      <Watcher />
       <div className="iz-menubar__meta">
         {children}
         <WorldClock startedAt={startedAt} epochMs={epochMs} />

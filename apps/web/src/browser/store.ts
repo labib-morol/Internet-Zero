@@ -70,12 +70,17 @@ function serviceOfView(view: ViewModel | undefined): string {
     case "issue-detail":
     case "user-profile":
       return "forge";
+    case "mail-directory":
     case "mailbox":
     case "thread":
     case "message":
       return "mail";
     case "terminal":
       return "terminal";
+    case "forum-board-list":
+    case "forum-board":
+    case "forum-thread":
+      return "forum";
     default:
       return "archive";
   }

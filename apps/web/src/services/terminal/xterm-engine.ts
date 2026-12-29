@@ -17,24 +17,36 @@ export interface TerminalEngine {
   onData(callback: (data: string) => void): void;
 }
 
-/** Palette mirrors the kit tokens (ui.css) — kept literal for xterm's API. */
+/** Phosphor palette (2026-12 redesign). Literal values: xterm cannot read CSS variables. */
 const THEME = {
-  background: "#0a0f0c",
-  foreground: "#e7ebee",
-  cursor: "#85b08e",
-  cursorAccent: "#0a0f0c",
-  selectionBackground: "#8a6c3a",
-  black: "#0a0f0c",
-  green: "#85b08e",
-  red: "#c4574e",
-  yellow: "#c98a4b",
-  blue: "#8fa9cc",
+  background: "#020805",
+  foreground: "#c8ffe4",
+  cursor: "#3dffa2",
+  cursorAccent: "#020805",
+  selectionBackground: "#1f6b47",
+  black: "#020805",
+  red: "#ff5470",
+  green: "#3dffa2",
+  yellow: "#ffb02e",
+  blue: "#7aa2ff",
+  magenta: "#e07bff",
+  cyan: "#22e6ff",
+  white: "#e9eef8",
+  brightBlack: "#5d7a6b",
+  brightRed: "#ff8197",
+  brightGreen: "#9dffcf",
+  brightYellow: "#ffd27a",
+  brightBlue: "#a8c1ff",
+  brightMagenta: "#f0b0ff",
+  brightCyan: "#8ff3ff",
+  brightWhite: "#ffffff",
 };
 
 export function createTerminalEngine(container: HTMLElement): TerminalEngine {
   const term = new Terminal({
-    fontSize: 13,
-    fontFamily: 'ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace',
+    fontSize: 14,
+    lineHeight: 1.15,
+    fontFamily: '"JetBrains Mono", ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace',
     cursorBlink: false, // §11.4: a subtle cursor, no blink spam
     cursorStyle: "bar",
     scrollback: TERMINAL_SCROLLBACK,

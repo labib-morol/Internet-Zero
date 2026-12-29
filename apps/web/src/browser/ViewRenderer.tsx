@@ -68,6 +68,7 @@ function ViewBody({ view, host, collectibles, onCollect }: {
     case "issue-detail":
     case "user-profile":
       return <ForgePage view={view} host={host} collectibles={collectibles} onCollect={onCollect} />;
+    case "mail-directory":
     case "mailbox":
     case "thread":
     case "message":

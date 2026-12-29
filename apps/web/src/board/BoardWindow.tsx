@@ -231,7 +231,7 @@ function BoardCanvas({ onOpenItem }: BoardWindowProps): ReactNode {
           stroke: l.id === selectedEdgeId ? "var(--iz-accent-strong)" : "var(--iz-line2)",
           strokeWidth: l.id === selectedEdgeId ? 2 : 1.5,
         },
-        markerEnd: { type: MarkerType.ArrowClosed, color: "#6f7d86" },
+        markerEnd: { type: MarkerType.ArrowClosed, color: "#22e6ff" },
         selected: l.id === selectedEdgeId,
       }));
   }, [linkList, specs, selectedEdgeId]);
@@ -476,7 +476,7 @@ function BoardCanvas({ onOpenItem }: BoardWindowProps): ReactNode {
             fitView
             proOptions={{ hideAttribution: false }}
           >
-            <Background variant={BackgroundVariant.Dots} gap={26} size={1} color="#2a333c" />
+            <Background variant={BackgroundVariant.Dots} gap={26} size={1} color="#26304a" />
           </ReactFlow>
         </div>
 

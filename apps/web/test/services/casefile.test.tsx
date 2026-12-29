@@ -33,7 +33,7 @@ function wireState(): WireRuntimeState {
 }
 
 const CASE_FIXTURE = {
-  openGates: [{ gateId: "g.printer", title: "Printer passphrase" }],
+  openGates: [{ gateId: "g.printer", title: "Printer passphrase", kind: "answer", hints: [{ tier: 1, cost: 10 }, { tier: 2, cost: 25 }, { tier: 3, cost: 50 }] }],
   reports: [
     {
       reportId: "r.who-holds",

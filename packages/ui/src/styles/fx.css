@@ -1,0 +1,233 @@
+/* ==========================================================================
+   INTRANET ZERO — atmosphere layer (fx)
+   --------------------------------------------------------------------------
+   Everything in this file is decoration: hue drift, scanlines, film noise,
+   glitch titles, whispers in the dark, the breach flash. All of it is off
+   when the player turns on Calm mode (html[data-fx="calm"]) and when the
+   system asks for reduced motion. Nothing here flashes more than once per
+   second (WCAG 2.3.1), and nothing sits on top of document text.
+   ========================================================================== */
+
+/* --- The living accent: a slow drift through cyan, acid, violet, magenta --- */
+@keyframes iz-hue-drift {
+  0% { --iz-hue: 176; }
+  25% { --iz-hue: 140; }
+  50% { --iz-hue: 268; }
+  75% { --iz-hue: 312; }
+  100% { --iz-hue: 176; }
+}
+.iz-fx-live {
+  animation: iz-hue-drift 48s linear infinite;
+}
+
+/* --- Full-screen overlays (pointer-events: none, below modals) --- */
+.iz-fx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+}
+.iz-fx-scanlines {
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.022) 0px,
+    rgba(255, 255, 255, 0.022) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: overlay;
+}
+.iz-fx-vignette {
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.iz-fx-noise {
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: iz-noise-shift 0.9s steps(4) infinite;
+}
+@keyframes iz-noise-shift {
+  0% { background-position: 0 0; }
+  25% { background-position: -40px 20px; }
+  50% { background-position: 30px -30px; }
+  75% { background-position: -20px -50px; }
+  100% { background-position: 0 0; }
+}
+/* a slow bright band rolling down the screen, like an old monitor */
+.iz-fx-roll {
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.035) 50%, transparent 100%);
+  background-size: 100% 220px;
+  background-repeat: no-repeat;
+  animation: iz-roll 9s linear infinite;
+}
+@keyframes iz-roll {
+  from { background-position: 0 -220px; }
+  to { background-position: 0 calc(100vh + 220px); }
+}
+
+/* --- Glitch text: RGB-split ghosts that tear for a moment, then rest ---
+   Usage: <span class="iz-glitch" data-text="SAME TEXT">SAME TEXT</span>    */
+.iz-glitch {
+  position: relative;
+  display: inline-block;
+}
+.iz-glitch::before,
+.iz-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+.iz-glitch::before {
+  color: var(--iz-cyan);
+  transform: translate(-3px, 0);
+  mix-blend-mode: screen;
+  animation: iz-glitch-a 6.5s infinite steps(1);
+}
+.iz-glitch::after {
+  color: var(--iz-magenta);
+  transform: translate(3px, 0);
+  mix-blend-mode: screen;
+  animation: iz-glitch-b 6.5s infinite steps(1);
+}
+@keyframes iz-glitch-a {
+  0%, 89%, 100% { opacity: 0; clip-path: inset(0 0 0 0); }
+  90% { opacity: 0.9; clip-path: inset(12% 0 58% 0); transform: translate(-5px, -1px); }
+  92% { opacity: 0.9; clip-path: inset(62% 0 8% 0); transform: translate(4px, 1px); }
+  94% { opacity: 0.9; clip-path: inset(32% 0 40% 0); transform: translate(-2px, 0); }
+  96% { opacity: 0; }
+}
+@keyframes iz-glitch-b {
+  0%, 90%, 100% { opacity: 0; clip-path: inset(0 0 0 0); }
+  91% { opacity: 0.85; clip-path: inset(48% 0 22% 0); transform: translate(5px, 1px); }
+  93% { opacity: 0.85; clip-path: inset(6% 0 76% 0); transform: translate(-4px, -1px); }
+  95% { opacity: 0.85; clip-path: inset(78% 0 2% 0); transform: translate(3px, 0); }
+  97% { opacity: 0; }
+}
+
+/* a gentle jitter for the main glitch word (not a flash) */
+.iz-glitch--shiver { animation: iz-shiver 6.5s infinite steps(1); }
+@keyframes iz-shiver {
+  0%, 89%, 97%, 100% { transform: none; }
+  90% { transform: translate(1px, 0) skewX(-4deg); }
+  92% { transform: translate(-2px, 0) skewX(3deg); }
+  94% { transform: translate(1px, 0); }
+}
+
+/* --- Whispers: faint text that surfaces in the dark and sinks again --- */
+.iz-whisper {
+  position: absolute;
+  z-index: 0;
+  max-width: 34ch;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--iz-font-type);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  color: rgba(255, 70, 100, 0.55);
+  text-shadow: 0 0 12px rgba(255, 46, 77, 0.6);
+  opacity: 0;
+  filter: blur(0.4px);
+  animation: iz-whisper 7s ease-in-out forwards;
+}
+@keyframes iz-whisper {
+  0% { opacity: 0; transform: translateY(6px); letter-spacing: 0.3em; }
+  25% { opacity: 0.75; }
+  70% { opacity: 0.55; transform: translateY(-2px); letter-spacing: 0.12em; }
+  100% { opacity: 0; transform: translateY(-8px); letter-spacing: 0.08em; }
+}
+
+/* --- Watcher: a small eye in the menu bar that blinks now and then --- */
+.iz-watcher { color: var(--iz-blood); display: inline-flex; filter: drop-shadow(0 0 6px rgba(255, 46, 77, 0.7)); }
+.iz-watcher__lid { transform-origin: 50% 50%; animation: iz-eye 7s infinite; }
+@keyframes iz-eye {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+.iz-live-dot { animation: iz-pulse 2.4s ease-in-out infinite; }
+@keyframes iz-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* --- Breach: a single fade when a gate opens (no strobe) --- */
+.iz-breach {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, hsl(var(--iz-hue) 100% 50% / 0.16), transparent 60%);
+  animation: iz-breach-fade 2.4s ease-out forwards;
+}
+.iz-breach__panel {
+  padding: 18px 30px 16px;
+  border: 1px solid var(--iz-accent);
+  background: rgba(2, 3, 6, 0.88);
+  box-shadow: 0 0 60px var(--iz-glow), inset 0 0 30px var(--iz-glow-soft);
+  text-align: center;
+}
+.iz-breach__kicker { font-family: var(--iz-font-mono); font-size: 12px; letter-spacing: 0.3em; color: var(--iz-accent-strong); }
+.iz-breach__title { font-family: var(--iz-font-display); font-size: clamp(30px, 6vw, 56px); line-height: 1.05; color: #fff; margin-top: 4px; }
+.iz-breach__sub { font-family: var(--iz-font-type); font-size: 16px; color: var(--iz-dim); margin-top: 6px; }
+.iz-breach--denied { background: radial-gradient(circle at 50% 50%, rgba(255, 46, 77, 0.16), transparent 60%); animation-duration: 1.3s; }
+.iz-breach--denied .iz-breach__panel { border-color: var(--iz-blood); box-shadow: 0 0 60px rgba(255, 46, 77, 0.35); }
+.iz-breach--denied .iz-breach__kicker { color: #ff8197; }
+@keyframes iz-breach-fade {
+  0% { opacity: 0; transform: scale(1.03); }
+  12% { opacity: 1; transform: scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* --- Signal tear: the window you just broke into shivers once --- */
+.iz-tear { animation: iz-tear 0.5s steps(2) 1; }
+@keyframes iz-tear {
+  0% { transform: translate(0, 0); filter: none; }
+  33% { transform: translate(-3px, 0); filter: hue-rotate(40deg); }
+  66% { transform: translate(2px, 0); filter: none; }
+  100% { transform: none; }
+}
+
+/* --- Redaction bars breathe a little (bars only, never their text) --- */
+.iz-redaction:not(.iz-redaction--revealed)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 46, 77, 0.22), transparent);
+  transform: translateX(-100%);
+  animation: iz-sweep 5.5s ease-in-out infinite;
+}
+@keyframes iz-sweep {
+  0%, 60% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* --- Calm mode and reduced motion: the atmosphere goes quiet --- */
+html[data-fx="calm"] .iz-fx-layer,
+html[data-fx="calm"] .iz-whisper,
+html[data-fx="calm"] .iz-breach { display: none !important; }
+html[data-fx="calm"] .iz-fx-live,
+html[data-fx="calm"] .iz-glitch::before,
+html[data-fx="calm"] .iz-glitch::after,
+html[data-fx="calm"] .iz-glitch--shiver,
+html[data-fx="calm"] .iz-watcher__lid,
+html[data-fx="calm"] .iz-live-dot,
+html[data-fx="calm"] .iz-tear,
+html[data-fx="calm"] .iz-boot__cursor,
+html[data-fx="calm"] .iz-redaction::after { animation: none !important; }
+html[data-fx="calm"] .iz-glitch::before,
+html[data-fx="calm"] .iz-glitch::after { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .iz-fx-noise, .iz-fx-roll, .iz-whisper, .iz-breach { display: none !important; }
+  .iz-fx-live,
+  .iz-glitch::before,
+  .iz-glitch::after,
+  .iz-glitch--shiver,
+  .iz-watcher__lid,
+  .iz-live-dot,
+  .iz-tear,
+  .iz-redaction::after { animation: none !important; }
+}

@@ -28,7 +28,18 @@ export function registerCaseRoutes(app: FastifyInstance, ctx: AppContext): void 
           (gate.requires === undefined || evaluateCondition(gate.requires, state, bundle, now)) &&
           (gate.check.kind !== 'terminal' || bundle.world.hosts.some((h) => h.host === ('host' in gate.check ? gate.check.host : undefined) && hostReachable(bundle, h, state, (id) => state.unlocked.has(id), now)))
       )
-      .map((gate) => ({ gateId: gate.id, title: gate.title }));
+      .map((gate) => ({
+        gateId: gate.id,
+        title: gate.title,
+        kind: gate.check.kind,
+        ...(gate.prompt !== undefined ? { prompt: gate.prompt } : {}),
+        ...(gate.check.kind === "terminal" ? { host: gate.check.host } : {}),
+        ...(gate.check.kind === "report" ? { reportId: gate.check.report } : {}),
+        hints: bundle.hints
+          .filter((hint) => hint.gate === gate.id)
+          .map((hint) => ({ tier: hint.tier, cost: hint.cost }))
+          .sort((a, b) => a.tier - b.tier),
+      }));
     const openGateIds = new Set(openGates.map((g) => g.gateId));
     const solvedGateIds = new Set(Object.keys(state.solvedGates));
     const reports = bundle.reports.filter((report) =>

@@ -183,6 +183,10 @@ export const MailThreadSummary = z.strictObject({
   participants: z.array(IdentityRef),
   lastDate: IsoTime,
   messageCount: z.number().int(),
+  /** Folder the conversation lives in. */
+  folder: z.enum(["inbox", "sent", "drafts", "archive"]).optional(),
+  /** For a message outside any thread: its id, so the row can open it. */
+  messageId: z.string().optional(),
 });
 export type MailThreadSummary = z.infer<typeof MailThreadSummary>;
 

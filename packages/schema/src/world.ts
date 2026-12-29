@@ -31,6 +31,12 @@ export const WorldYaml = z.strictObject({
   hosts: z.array(HostDef).min(1),
   entry: z.string().min(1),
   reports: z.array(z.string()).min(1),
+  /** Catalogue metadata (public, no spoilers). */
+  difficulty: z.enum(["tutorial", "easy", "medium", "hard"]).optional(),
+  /** Rough play time for a first-time investigator, in minutes. */
+  minutes: z.number().int().min(1).max(600).optional(),
+  /** Content warnings or tone notes shown before a player opens the case. */
+  notes: z.string().max(200).optional(),
 });
 export type WorldYaml = z.infer<typeof WorldYaml>;
 

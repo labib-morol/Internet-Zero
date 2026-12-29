@@ -43,6 +43,21 @@ export const WorldSummary = z.strictObject({
 });
 export type WorldSummary = z.infer<typeof WorldSummary>;
 
+/** GET /api/catalog (public): what cases exist, without hosts or canon. */
+export const CatalogEntry = z.strictObject({
+  worldId: z.string(),
+  title: z.string(),
+  summary: z.string(),
+  version: z.string(),
+  difficulty: z.enum(["tutorial", "easy", "medium", "hard"]).optional(),
+  minutes: z.number().int().optional(),
+  notes: z.string().optional(),
+  services: z.array(z.string()),
+});
+export type CatalogEntry = z.infer<typeof CatalogEntry>;
+export const CatalogResponse = z.strictObject({ worlds: z.array(CatalogEntry) });
+export type CatalogResponse = z.infer<typeof CatalogResponse>;
+
 export const ListWorldsResponse = z.strictObject({ worlds: z.array(WorldSummary) });
 export type ListWorldsResponse = z.infer<typeof ListWorldsResponse>;
 
@@ -95,7 +110,21 @@ export type TeamMembersResponse = z.infer<typeof TeamMembersResponse>;
 
 /** GET /api/case (M1): visible case-file data for the desktop shell's side panel. */
 export const CaseFileResponse = z.strictObject({
-  openGates: z.array(z.strictObject({ gateId: z.string(), title: z.string() })),
+  openGates: z.array(
+    z.strictObject({
+      gateId: z.string(),
+      title: z.string(),
+      /** How this gate opens: only "answer" gates take a typed answer. */
+      kind: z.enum(["answer", "evidenceSet", "report", "terminal"]),
+      prompt: z.string().optional(),
+      /** Terminal gates: the host whose files must be read. */
+      host: z.string().optional(),
+      /** Report gates: the report to file. */
+      reportId: z.string().optional(),
+      /** Cost of each hint tier defined for this gate (costs are not secret). */
+      hints: z.array(z.strictObject({ tier: z.number().int(), cost: z.number().int() })),
+    })
+  ),
   reports: z.array(
     z.strictObject({
       reportId: z.string(),

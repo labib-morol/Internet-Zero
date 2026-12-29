@@ -136,6 +136,7 @@ function assembleBundle(source: WorldSourceFiles, artifacts: ReturnType<typeof a
     return {
       id: gate.id,
       title: gate.title,
+      ...(gate.prompt !== undefined ? { prompt: gate.prompt } : {}),
       ...(gate.requires !== undefined ? { requires: gate.requires } : {}),
       check,
       unlocks: gate.unlocks,

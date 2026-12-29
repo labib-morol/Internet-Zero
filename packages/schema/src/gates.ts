@@ -43,6 +43,8 @@ function gateFields<C extends z.ZodTypeAny>(check: C) {
   return {
     id: Id,
     title: z.string().min(1),
+    /** Player-facing question or objective shown in the case file ("What is the printer passphrase?"). */
+    prompt: z.string().min(1).max(280).optional(),
     requires: Condition.optional(),
     check,
     /** Ids of hosts, artifacts, events, reports this gate makes visible. */

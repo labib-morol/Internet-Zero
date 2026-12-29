@@ -104,6 +104,15 @@ export function runChecks(source: WorldSourceFiles, artifacts: Artifact[], asset
     // gates
     for (const gate of source.gates) {
       if (gate.requires !== undefined) walkCond(gate.requires, "gates.yaml", gate.id, `gate ${gate.id}.requires`);
+      // Titles and prompts reach every client: they must never contain an answer.
+      if (gate.check.kind === "answer") {
+        const shown = `${gate.title} ${gate.prompt ?? ""}`.toLowerCase();
+        for (const answer of gate.check.answers) {
+          if (answer.trim().length >= 3 && shown.includes(answer.trim().toLowerCase())) {
+            add({ check: 2, file: "gates.yaml", id: gate.id, message: `gate ${gate.id} shows its own answer in its title or prompt` });
+          }
+        }
+      }
       const check = gate.check;
       if (check.kind === "report") {
         if (!reportIds.has(check.report)) {

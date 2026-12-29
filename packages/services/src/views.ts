@@ -379,7 +379,8 @@ export function mailView(bundle: WorldBundle, state: RuntimeState, host: string,
         participants: [...new Set(group.flatMap((m) => [m.from, ...m.to]))].map((id) => identityRef(bundle, id)),
         lastDate: last.date,
         messageCount: group.length,
-        ...(folder !== "inbox" ? { folder } : {}),
+        folder: folder as "inbox" | "sent" | "drafts" | "archive",
+        ...(group[0]!.thread === undefined ? { messageId: last.id } : {}),
       };
     });
   }).sort((a, b) => b.lastDate.localeCompare(a.lastDate));

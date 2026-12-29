@@ -31,6 +31,8 @@ const inspectedThisSession = new Set<string>();
 
 export function MailPage({ view, host, collectibles, onCollect }: MailPageProps): ReactNode {
   switch (view.view) {
+    case "mail-directory":
+      return <MailDirectoryPage view={view} host={host} />;
     case "mailbox":
       return <MailboxPage view={view} host={host} />;
     case "thread":
@@ -44,6 +46,36 @@ export function MailPage({ view, host, collectibles, onCollect }: MailPageProps)
   }
 }
 
+/* ------------------------------ Mail directory ----------------------------- */
+
+/** Host root: the recovered mailboxes on this server, newest mail first. */
+function MailDirectoryPage({ view, host }: { view: Extract<MailView, { view: "mail-directory" }>; host: string }): ReactNode {
+  const boxes = [...view.mailboxes].sort((a, b) => b.lastDate.localeCompare(a.lastDate));
+  return (
+    <ServiceFrame brand="DEADLETTER" host={host} crumbs={[{ label: "recovered mailboxes" }]}>
+      <h1 style={{ marginTop: 4 }}>Recovered mailboxes</h1>
+      <p style={{ color: "var(--iz-dim)", marginTop: 0 }}>
+        The mail server kept every account it ever hosted. These still hold readable mail.
+      </p>
+      <ul className="iz-rows">
+        {boxes.map((box) => (
+          <li key={box.mailboxId}>
+            <div className="iz-row__main">
+              <GameLink host={host} path={`/${box.mailboxId}`} ariaLabel={`Mailbox of ${box.owner.displayName}`}>
+                {box.owner.displayName}
+              </GameLink>
+              <span className="iz-row__sub">
+                {box.mailboxId} · {box.messageCount} message{box.messageCount === 1 ? "" : "s"}
+              </span>
+            </div>
+            <span className="iz-row__meta">{box.lastDate.slice(0, 10)}</span>
+          </li>
+        ))}
+      </ul>
+    </ServiceFrame>
+  );
+}
+
 /* --------------------------------- Mailbox -------------------------------- */
 
 /**
@@ -53,8 +85,7 @@ export function MailPage({ view, host, collectibles, onCollect }: MailPageProps)
  * unfiltered list when not.
  */
 function threadFolder(thread: MailThreadSummary): string | undefined {
-  const marker = (thread as { folder?: unknown }).folder;
-  return typeof marker === "string" ? marker : undefined;
+  return thread.folder;
 }
 
 function MailboxPage({ view, host }: { view: MailboxView; host: string }): ReactNode {
@@ -108,16 +139,19 @@ function useMemoFolders(view: MailboxView): string[] {
 }
 
 function MailboxRow({ thread, host, mailboxId }: { thread: MailThreadSummary; host: string; mailboxId: string }): ReactNode {
-  // Threads with a thread id open the whole conversation. Solo messages (no
-  // thread id) cannot be deep-linked from the summary — the schema carries no
-  // message id there — so the subject stays plain text; the mailbox root and
-  // thread routes remain the honest navigation paths.
-  const path = thread.threadId !== null ? `/${mailboxId}/thread/${thread.threadId}` : undefined;
+  // Threads open the whole conversation; a message outside any thread opens
+  // on its own (folder/message route).
+  const path =
+    thread.threadId !== null
+      ? `/${mailboxId}/thread/${thread.threadId}`
+      : thread.messageId !== undefined
+        ? `/${mailboxId}/${thread.folder ?? "inbox"}/${thread.messageId}`
+        : undefined;
   return (
     <li>
       <div className="iz-row__main">
         {path !== undefined ? (
-          <GameLink host={host} path={path} ariaLabel={`Thread: ${thread.subject}`}>
+          <GameLink host={host} path={path} ariaLabel={`${thread.threadId !== null ? "Thread" : "Message"}: ${thread.subject}`}>
             {thread.subject}
           </GameLink>
         ) : (
