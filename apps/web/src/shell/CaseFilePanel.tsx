@@ -31,12 +31,19 @@ interface HintView {
   cost: number;
 }
 
-export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
+export function CaseFilePanel({ onClose, initialCase }: {
+  onClose: () => void;
+  /** Pre-loaded case data (static previews and tests); the panel still refreshes from the server. */
+  initialCase?: CaseFileResponse;
+}): ReactNode {
   const state = useSessionStore((s) => s.state);
   const world = useSessionStore((s) => s.world);
   const dispatch = useSessionStore((s) => s.dispatch);
 
-  const [caseData, setCaseData] = useState<CaseFileResponse | undefined>(undefined);
+  const [caseData, setCaseData] = useState<CaseFileResponse | undefined>(() => {
+    for (const gate of [...(initialCase?.openGates ?? []), ...(initialCase?.solvedGates ?? [])]) knownGateTitles.set(gate.gateId, gate.title);
+    return initialCase;
+  });
   const [caseError, setCaseError] = useState<string | undefined>(undefined);
   const [caseLoading, setCaseLoading] = useState(false);
 
@@ -54,7 +61,7 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
     setCaseLoading(true);
     try {
       const data = await fetchCaseFile();
-      for (const gate of data.openGates ?? []) knownGateTitles.set(gate.gateId, gate.title);
+      for (const gate of [...(data.openGates ?? []), ...(data.solvedGates ?? [])]) knownGateTitles.set(gate.gateId, gate.title);
       setCaseData(data);
       setCaseError(undefined);
     } catch (error) {
@@ -373,7 +380,7 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
           <ul className="iz-casefile__list">
             {attempted.map((id) => (
               <li key={id}>
-                <span>{id}</span>
+                <span>{knownGateTitles.get(id) ?? id}</span>
                 <span>{state.attempts[id]?.length ?? 0} tries</span>
               </li>
             ))}
@@ -389,7 +396,7 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
           <ul className="iz-casefile__list">
             {Object.entries(state.hintsUsed).map(([gateId, tier]) => (
               <li key={gateId}>
-                <span>{gateId}</span>
+                <span>{knownGateTitles.get(gateId) ?? gateId}</span>
                 <span>tier {tier}</span>
               </li>
             ))}
@@ -422,7 +429,7 @@ function OpenGateCard({ gate, answer, onAnswer, onSubmit, feedback, hints, usedT
   const canRequest = usedTier < 3 && (gate.hints.length === 0 || nextCost !== undefined);
   const how: Record<OpenGate["kind"], string> = {
     answer: "Type the answer when you have it.",
-    evidenceSet: "Opens by itself once the right evidence is collected.",
+    evidenceSet: "Opens by itself once the right evidence is collected, and linked on the board when the question asks for a link.",
     report: "Opens when you file the report below.",
     terminal: gate.host !== undefined ? `Opens when you read the right file on ${gate.host}.` : "Opens when you read the right file on a node.",
   };

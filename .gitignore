@@ -16,3 +16,4 @@ playwright-report/
 test-results/
 *.log
 .DS_Store
+apps/web/preview-dist/

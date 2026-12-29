@@ -159,3 +159,45 @@ and served only for visible references. Private notes use their isolated databas
 Official client 2.4.0 and node transport 2.1.2 are available (Apache-2.0). Prior claim
 that the official client package did not exist was incorrect. Installed SDK README and
 Fastify adapter README were read before implementation; v1 SDK remains prohibited.
+
+### D27 — December 2026 review: content-safety fixes (schema-visible)
+Fixed redactions are masked in the compiled bundle itself, not only in projections.
+Every artifact is collectible (forge users, repos and terminal files were not, which
+made required evidence uncollectible over MCP). Report slot normalizers: identity and
+text strip punctuation; dates accept common formats via the new `isoDate`
+normalizer. `TerminalHostMeta.user` names the in-fiction account. `IzInspectOutput`
+gains `layers` so agents can read removable redactions the same way players do.
+
+### D28 — Rate limit and hint semantics
+`retryAfter` is the honest time until the oldest attempt leaves the 10-minute window
+(cap 600 s); throttled submissions no longer count as attempts. Re-reading a hint
+tier already paid for is free and emits no event; asking for a new tier after the
+gate is solved is rejected as `already_solved`. World events fire inside
+`settleEvents`, so an "after gate" event lands in the same batch as the gate.
+
+### D29 — Redesign: visual system and motion policy
+The UI moves to a dark "void" palette with neon accents, a slow hue drift
+(`@property --iz-hue`), scanlines, noise, glitch display type and short "breach"
+overlays on gate events. All motion is decoration only and sits behind
+`html[data-fx]`: **Calm mode** (menu bar toggle, persisted in localStorage) and
+`prefers-reduced-motion` both switch it off. Main content stays on solid dark
+surfaces so contrast does not depend on the effects. Fonts: Space Grotesk, JetBrains
+Mono, VT323, Rubik Glitch (OFL-1.1) and Special Elite (Apache-2.0), self-hosted;
+Inter and IBM Plex Mono removed (supersedes the font part of D25).
+
+### D30 — Additive contracts for the redesign
+`GET /api/catalog` (public) lists compiled cases with title, summary, difficulty,
+minutes, notes and service kinds; it never returns hosts, paths, gates or canon.
+`CaseFileResponse.openGates` gains `kind`, `prompt`, `host`, `reportId` and per-tier
+hint costs so the case file can show the right control per gate, plus `solvedGates`
+(id and title) so solved gates are named, not shown as ids. Forge commit details gain
+`signedBy` (the signer's display identity). New view models:
+`mail-directory` (mail host root) and `forum-post-history`. Gates gain an optional
+`prompt` (≤ 280 chars, must not contain an answer); `world.yaml` gains optional
+`difficulty`, `minutes`, `notes`.
+
+### D31 — Second public case
+"The Last Release" (`worlds/last-release`, CC BY 4.0) is added as the public
+showcase: all five services, all four gate kinds, a forged-header false statement,
+a forum edit history, a timed reveal and a completion file. It replaces nothing; the
+tutorial stays the entry point. Both compile in CI, the Dockerfile and test fixtures.

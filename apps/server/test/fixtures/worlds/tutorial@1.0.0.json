@@ -42,7 +42,10 @@
     "entry": "forge.pinecone.pcp/pinecone/office-scripts",
     "reports": [
       "r.who-holds"
-    ]
+    ],
+    "difficulty": "tutorial",
+    "minutes": 15,
+    "notes": "Start here. Three steps, every service explained as you go."
   },
   "entities": [
     {
@@ -1147,6 +1150,7 @@
     {
       "id": "g.first-commit",
       "title": "First Find",
+      "prompt": "Someone changed the printer's admin passphrase on their last day. Find that commit and collect it as evidence.",
       "check": {
         "kind": "evidenceSet",
         "mustCollect": [
@@ -1160,6 +1164,7 @@
     {
       "id": "g.mailbox",
       "title": "The Mailbox",
+      "prompt": "Rowan left a hint instead of the passphrase. File the report: who holds the hint, and what kind of clue is it?",
       "requires": {
         "gateSolved": "g.first-commit"
       },
@@ -1173,6 +1178,7 @@
     {
       "id": "g.printer",
       "title": "The Printer Node",
+      "prompt": "Work out the printer's new admin passphrase and enter it.",
       "requires": {
         "gateSolved": "g.mailbox"
       },
@@ -1817,5 +1823,5 @@
     }
   ],
   "bundleSalt": "0123456789abcdef0123456789abcdef",
-  "bundleHash": "12af2aa7bf71301e0c4a07171a98be759ecfbe76a0f38b9af34efaf6f038dc69"
+  "bundleHash": "56a9574952a6a441f942aedbf4405b6090dbcf96c07a782e331fe757af523fff"
 }

@@ -54,6 +54,7 @@ export function registerCaseRoutes(app: FastifyInstance, ctx: AppContext): void 
       )
     );
     return CaseFileResponse.parse({
+      solvedGates: bundle.gates.filter((gate) => solvedGateIds.has(gate.id)).map((gate) => ({ gateId: gate.id, title: gate.title })),
       openGates,
       reports: reports.map((report) => ({
         reportId: report.id,

@@ -26,7 +26,7 @@ const gameLogicBans = {
 };
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", ".agents/**", "docs/**", "infra/**"] },
+  { ignores: ["**/dist/**", "**/preview-dist/**", "**/node_modules/**", ".agents/**", "docs/**", "infra/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

@@ -176,7 +176,7 @@ export function forgeView(bundle: WorldBundle, state: RuntimeState, host: string
       committer: commit.committer,
       date: commit.date,
       message: commit.message,
-      ...(commit.signature !== undefined ? { signature: commit.signature } : {}),
+      ...(commit.signature !== undefined ? { signature: commit.signature, signedBy: identityRef(bundle, commit.signature.signer) } : {}),
       changes: commit.changes.map((ch) => ({
         path: ch.path,
         kind: ch.kind,

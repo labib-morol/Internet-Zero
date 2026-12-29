@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
     "typecheck": "tsc -p tsconfig.test.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "preview:static": "node preview/build.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "5.3.1",

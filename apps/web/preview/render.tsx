@@ -1,0 +1,116 @@
+/**
+ * Static UI preview (not shipped with the app). Renders the real React
+ * components to HTML with real view models fetched from a running server, so
+ * the redesign can be looked at without a browser driver. Build and run with
+ * `pnpm --filter @iz/web preview:static` (see preview/README.md).
+ */
+import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
+import type { CaseFileResponse, ViewModel, WorldSummary } from "@iz/schema";
+import { CalmToggle, Dock, FxLayers, MenuBar, Window, useSessionStore, type WireRuntimeState } from "@iz/ui";
+import { LandingPage } from "../src/landing/LandingPage.js";
+import { ViewRenderer } from "../src/browser/ViewRenderer.js";
+import { CaseFilePanel } from "../src/shell/CaseFilePanel.js";
+
+export interface PreviewPane {
+  title: string;
+  address: string;
+  service: string;
+  view: ViewModel;
+  collectibles: Array<{ artifactId: string; label: string }>;
+  geometry: { x: number; y: number; w: number; h: number };
+}
+
+export interface TerminalPane {
+  host: string;
+  lines: Array<{ kind: "cmd" | "out" | "sys" | "err"; text: string }>;
+  geometry: { x: number; y: number; w: number; h: number };
+}
+
+const DOCK = [
+  { id: "browser", label: "Browser" },
+  { id: "terminal", label: "Terminal" },
+  { id: "notebook", label: "Notebook" },
+  { id: "board", label: "Board" },
+  { id: "teams", label: "Team" },
+  { id: "help", label: "Help" },
+];
+
+export function renderLanding(): string {
+  return renderToStaticMarkup(<LandingPage />);
+}
+
+function BrowserChrome({ pane }: { pane: PreviewPane }): ReactNode {
+  return (
+    <div className="iz-browser" style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: 1 }}>
+      <div className="iz-toolbar" role="toolbar" aria-label="Browser controls">
+        <button type="button" className="iz-toolbar__btn" aria-label="Back">←</button>
+        <button type="button" className="iz-toolbar__btn" aria-label="Forward">→</button>
+        <div className="iz-address">
+          <input className="iz-address__input" readOnly value={pane.address} aria-label="Address" />
+        </div>
+        <button type="button" className="iz-toolbar__btn">Go</button>
+      </div>
+      <div className={`iz-browser__content iz-skin-${pane.service}`} style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
+        <ViewRenderer view={pane.view} collectibles={pane.collectibles} host={pane.address.split("/")[0] ?? ""} onCollect={() => undefined} />
+      </div>
+    </div>
+  );
+}
+
+function TerminalChrome({ pane }: { pane: TerminalPane }): ReactNode {
+  return (
+    <div className="iz-term iz-skin-terminal" style={{ height: "100%", overflow: "auto" }}>
+      <ul style={{ margin: 0, padding: "10px 14px", fontFamily: "var(--iz-font-mono)", fontSize: 14, lineHeight: 1.45 }}>
+        {pane.lines.map((line, i) => (
+          <li key={i} className={`iz-term__l iz-term__l--${line.kind}`} style={{ listStyle: "none", whiteSpace: "pre-wrap" }}>
+            {line.kind === "cmd" ? <><span className="iz-term__prompt">ci@{pane.host}:~$ </span>{line.text}</> : line.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function renderDesktop(input: {
+  worldTitle: string;
+  startedAt: string;
+  state: WireRuntimeState;
+  world?: WorldSummary;
+  caseFile: CaseFileResponse;
+  panes: PreviewPane[];
+  terminal?: TerminalPane;
+  focus: number;
+}): string {
+  // React renders zustand stores from their initial state on the server, so
+  // seed that object (preview only; the live app never does this).
+  Object.assign(useSessionStore.getInitialState(), { state: input.state, world: input.world, connection: "online" });
+  useSessionStore.setState({ state: input.state, world: input.world, connection: "online" });
+  const windows: ReactNode[] = input.panes.map((pane, i) => (
+    <Window key={pane.title} title={pane.title} geometry={pane.geometry} focused={i === input.focus} zIndex={i === input.focus ? 50 : 10 + i}>
+      <BrowserChrome pane={pane} />
+    </Window>
+  ));
+  if (input.terminal !== undefined) {
+    windows.push(
+      <Window key="terminal" title={`Terminal: ${input.terminal.host}`} geometry={input.terminal.geometry} focused={input.focus === input.panes.length} zIndex={40}>
+        <TerminalChrome pane={input.terminal} />
+      </Window>
+    );
+  }
+  return renderToStaticMarkup(
+    <div className="iz-root iz-desktop iz-fx-live">
+      <MenuBar sessionName="guest" worldTitle={input.worldTitle} startedAt={input.startedAt} connection="online">
+        <CalmToggle />
+        <button type="button" className="iz-btn iz-btn--quiet" aria-pressed>Case file</button>
+        <button type="button" className="iz-btn iz-btn--quiet">Sign out</button>
+      </MenuBar>
+      <div style={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }}>
+        <div className="iz-desktop__windows" style={{ position: "relative", flex: 1, minWidth: 0 }}>{windows}</div>
+        <CaseFilePanel onClose={() => undefined} initialCase={input.caseFile} />
+      </div>
+      <Dock apps={DOCK} openIds={new Set(["browser", "terminal"])} onActivate={() => undefined} />
+      <FxLayers />
+    </div>
+  );
+}

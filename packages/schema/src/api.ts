@@ -110,6 +110,8 @@ export type TeamMembersResponse = z.infer<typeof TeamMembersResponse>;
 
 /** GET /api/case (M1): visible case-file data for the desktop shell's side panel. */
 export const CaseFileResponse = z.strictObject({
+  /** Titles of gates this team already solved, so the panel can name them. */
+  solvedGates: z.array(z.strictObject({ gateId: z.string(), title: z.string() })).default([]),
   openGates: z.array(
     z.strictObject({
       gateId: z.string(),

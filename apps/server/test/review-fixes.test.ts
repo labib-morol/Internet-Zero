@@ -90,6 +90,14 @@ describe.skipIf(!pgUp)("case catalogue and case file (2026-12 redesign)", () => 
       expect(open[0]!.prompt).toContain("collect it as evidence");
       expect(res.payload).not.toContain("159315a072f4");
       expect(res.payload).not.toContain("answerHashes");
+      expect(res.json().solvedGates).toEqual([]);
+      await env.app.inject({ method: "POST", url: "/api/actions", headers: bearer(a.sessionToken), payload: { action: { type: "collect", artifactId: "a.159315a072f4a2109c38ffce02cedf8b39dd7fc9" } } });
+      const after = (await env.app.inject({ method: "GET", url: "/api/case", headers: bearer(a.sessionToken) })).json();
+      expect(after.solvedGates).toEqual([{ gateId: "g.release", title: "The Poisoned Commit" }]);
+      expect(after.openGates.map((g: { gateId: string }) => g.gateId)).toEqual(["g.keyholder"]);
+      // Commit pages name the signer instead of showing an identity id.
+      const commit = (await env.app.inject({ method: "GET", url: "/api/view?host=forge.corvid.crv&path=corvid%2Fquill%2Fcommit%2F159315a072f4a2109c38ffce02cedf8b39dd7fc9", headers: bearer(a.sessionToken) })).json();
+      expect(commit.view.commit.signedBy).toMatchObject({ displayName: "Corvid Release Signing" });
     } finally { await env.close(); }
   });
 });

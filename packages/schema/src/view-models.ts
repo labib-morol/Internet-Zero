@@ -40,6 +40,8 @@ export const ForgeCommitDetail = z.strictObject({
   date: IsoTime,
   message: z.string(),
   signature: ForgeSignature.optional(),
+  /** Display identity of the signature's signer, so the page shows a name, not an id. */
+  signedBy: IdentityRef.optional(),
   changes: z.array(
     z.strictObject({
       path: z.string(),
