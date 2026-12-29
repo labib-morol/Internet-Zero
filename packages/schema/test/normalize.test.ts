@@ -23,3 +23,21 @@ describe("normalizeAnswer", () => {
     }
   });
 });
+
+describe("report slot normalizers", () => {
+  it("identity ignores trailing punctuation and stray spaces", async () => {
+    const { SlotNormalizers } = await import("../src/gates.js");
+    const n = (s: string) => normalizeAnswer(s, SlotNormalizers.identity);
+    expect(n("Odile Brandt.")).toBe(n("odile brandt"));
+    expect(n("  Odile  -  Brandt ")).toBe("odile brandt");
+    expect(n("id.odile-mail")).toBe(n("ID.Odile-Mail"));
+  });
+  it("date accepts unambiguous spellings of one calendar day", async () => {
+    const { SlotNormalizers } = await import("../src/gates.js");
+    const n = (s: string) => normalizeAnswer(s, SlotNormalizers.date);
+    for (const s of ["2026-10-30", "2026/10/30", "2026-10-30T16:45:00Z", "30 Oct 2026", "October 30th, 2026", "oct. 30 2026"]) {
+      expect(n(s)).toBe("2026-10-30");
+    }
+    expect(n("10/30/2026")).not.toBe("2026-10-30");
+  });
+});

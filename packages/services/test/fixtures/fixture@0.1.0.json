@@ -382,7 +382,7 @@
             "children": [
               {
                 "type": "redaction",
-                "text": "rotated by the vendor technician",
+                "text": "████████████████████████████████",
                 "removable": false
               }
             ]
@@ -424,7 +424,7 @@
         "defaultBranch": "main",
         "description": "Office scripts and notes for Acme Office Co."
       },
-      "collectible": false
+      "collectible": true
     },
     {
       "id": "a.notes.issue.1",
@@ -432,7 +432,7 @@
       "path": "acme/notes/issues/1",
       "kind": "issue",
       "title": "Printer rejects new password",
-      "body": "Printer rejects new password\nThe floor 2 printer rejects the new password. [[stamp:TICKET-114]]\nMara Voss: Reset completed on 2026-10-28 by the office manager.",
+      "body": "Printer rejects new password\nThe floor 2 printer rejects the new password. [stamp: TICKET-114]\nMara Voss: Reset completed on 2026-10-28 by the office manager.",
       "ast": {
         "type": "root",
         "children": [
@@ -488,9 +488,10 @@
         "number": 1,
         "author": "id.jamie-git",
         "date": "2026-10-29T09:30:00Z",
-        "state": "open"
+        "state": "open",
+        "bodyBlocks": 1
       },
-      "collectible": false
+      "collectible": true
     },
     {
       "id": "a.term.fix.pcp.etc-printers.conf",
@@ -512,7 +513,7 @@
         "host": "term.fix.pcp",
         "motd": "NODE TERMINAL — authorized staff only"
       },
-      "collectible": false
+      "collectible": true
     },
     {
       "id": "a.term.fix.pcp.home-jamie-readme.txt",
@@ -534,7 +535,7 @@
         "host": "term.fix.pcp",
         "motd": "NODE TERMINAL — authorized staff only"
       },
-      "collectible": false
+      "collectible": true
     },
     {
       "id": "a.user.jamiefox",
@@ -551,7 +552,7 @@
         "login": "jamiefox",
         "deleted": "false"
       },
-      "collectible": false
+      "collectible": true
     },
     {
       "id": "a.user.mara.voss",
@@ -568,7 +569,7 @@
         "login": "mara.voss",
         "deleted": "false"
       },
-      "collectible": false
+      "collectible": true
     }
   ],
   "gates": [
@@ -642,7 +643,7 @@
               "type": "identity",
               "fact": "f.reset-by",
               "answerHashes": [
-                "5914deeb95eab2ca34940620a7a33d8041047ef4bac7c27089be7ebe3d5c4fb9",
+                "21c45dcf8d05aa1b2a9f2e914f09e8a9ea367b8a30bbe68348a01724b3c380e1",
                 "e9f39f4a048a566ddc6d8f77fe5711e893afa9cd6cb6720dcb08af5663bddf13"
               ]
             },
@@ -848,7 +849,7 @@
       "name": "notes",
       "description": "Office scripts and notes for Acme Office Co.",
       "defaultBranch": "main",
-      "readme": "# acme/notes\n\nInternal notes for Acme Office Co.\n\nThe floor 2 printer admin password was rotated on 2026-10-28 after a support\nticket. See the maintenance log in the archive.\n\n[[redaction:rotated by the vendor technician|fixed]]\n\nApproved by [[signature:K1|9A:2C:44:1F|valid|id.mara-git]].\n\n[[stamp:ACME INTERNAL]]\n",
+      "readme": "# acme/notes\n\nInternal notes for Acme Office Co.\n\nThe floor 2 printer admin password was rotated on 2026-10-28 after a support\nticket. See the maintenance log in the archive.\n\n[[redaction:████████████████████████████████|fixed]]\n\nApproved by [[signature:K1|9A:2C:44:1F|valid|id.mara-git]].\n\n[[stamp:ACME INTERNAL]]\n",
       "branches": [
         "main"
       ],
@@ -976,6 +977,7 @@
       ]
     }
   ],
+  "forum": [],
   "bundleSalt": "0123456789abcdef0123456789abcdef",
-  "bundleHash": "88de3244048708eb853573338f4bc70c5e3f956d4170951ea937fbad1a697c41"
+  "bundleHash": "f46514a5abcf9a85370e5740ab2b3212b0767f681114745475e7cb486d47b7af"
 }

@@ -49,7 +49,11 @@ export const IzSearchOutput = z.strictObject({
 });
 
 export const IzInspectInput = z.strictObject({ artifactId: Id });
-export const IzInspectOutput = z.strictObject({ meta: z.record(z.string(), z.union([z.string(), z.number()])) });
+export const IzInspectOutput = z.strictObject({
+  meta: z.record(z.string(), z.union([z.string(), z.number()])),
+  /** Text of removable redaction layers ("inspect layers" parity with the UI). */
+  layers: z.array(z.string()).default([]),
+});
 
 export const IzTerminalInput = z.strictObject({ host: z.string().min(1), command: z.string().min(1).max(1024) });
 export const IzTerminalOutput = z.strictObject({ output: z.string(), cwd: z.string() });

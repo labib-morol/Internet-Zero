@@ -139,6 +139,9 @@ function applyAction(
       if (!artifactVisible(bundle, artifact, effState(), isUnlocked, now)) {
         return { events, rejection: { code: "locked", message: "This artifact is not available." } };
       }
+      if (!artifact.collectible) {
+        return { events, rejection: { code: "invalid_input", message: "This page cannot be filed as evidence." } };
+      }
       const key = fragmentKey(action.fragment);
       for (const existing of Object.values(state.evidence)) {
         if (existing.artifactId === action.artifactId && fragmentKey(existing.fragment) === key) {
@@ -310,13 +313,19 @@ function applyAction(
       if (gate === undefined) {
         return { events, rejection: { code: "not_found", message: "No such gate." } };
       }
-      const solved = solvedNow(gate.id);
-      if (!solved && gate.requires !== undefined && !evaluateCondition(gate.requires, effState(), bundle, now)) {
-        return { events, rejection: { code: "locked", message: "This gate is not available yet." } };
-      }
       const used = state.hintsUsed[gate.id] ?? 0;
       if (action.tier <= used) {
-        return { events, rejection: { code: "invalid_input", message: "This hint tier was already requested." } };
+        // Re-reading a hint the team already paid for is free and records nothing,
+        // so a reload or a teammate never loses it.
+        const paid = bundle.hints.find((h) => h.gate === gate.id && h.tier === action.tier);
+        if (paid === undefined) return { events, rejection: { code: "invalid_input", message: "No hint is defined for this tier." } };
+        return { events, result: { gateId: gate.id, tier: action.tier, text: paid.text, cost: 0 } };
+      }
+      if (solvedNow(gate.id)) {
+        return { events, rejection: { code: "already_solved", message: "This gate is already solved; new hints are not needed." } };
+      }
+      if (gate.requires !== undefined && !evaluateCondition(gate.requires, effState(), bundle, now)) {
+        return { events, rejection: { code: "locked", message: "This gate is not available yet." } };
       }
       if (action.tier > used + 1) {
         return { events, rejection: { code: "invalid_input", message: "Request the previous hint tier first." } };

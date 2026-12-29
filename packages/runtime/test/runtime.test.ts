@@ -285,6 +285,8 @@ describe("answer gates", () => {
     expect(wrongCase.result.rejection).toBeUndefined();
     expect(wrongCase.result.events).toEqual([
       { type: "GateSolved", gateId: "g.welcome", score: 100, at: START, by: ACTOR.userId, actorKind: "human" },
+      // e.welcome-mail is "after g.welcome": it fires in the same batch.
+      { type: "WorldEventFired", eventId: "e.welcome-mail", at: START, by: ACTOR.userId, actorKind: "human" },
     ]);
     expect(wrongCase.state.solvedGates["g.welcome"]).toEqual({ at: START, by: ACTOR.userId });
     expect(wrongCase.state.score).toBe(100);
@@ -321,7 +323,7 @@ describe("answer gates", () => {
 });
 
 describe("rate limiting (§8)", () => {
-  it("blocks the 11th attempt in the window with a doubling wait and records it", () => {
+  it("blocks the 11th attempt in the window and tells the honest wait", () => {
     const clock = new TestClock(START);
     const log = startLog();
     let state = fold(fixtureBundle, log);
@@ -329,45 +331,52 @@ describe("rate limiting (§8)", () => {
       const r = step(state, log, { type: "submitAnswer", gateId: "g.welcome", answer: `wrong-${i}` }, clock);
       expect(r.result.rejection?.code).toBe("invalid_input");
       state = r.state;
+      clock.advance(MIN / 2);
     }
+    // The first attempt (at START) leaves the 10-minute window at START+10min,
+    // which is 5 minutes from now: that is the honest wait.
     const eleventh = step(state, log, { type: "submitAnswer", gateId: "g.welcome", answer: "wrong-x" }, clock);
     expect(eleventh.result.rejection?.code).toBe("rate_limited");
-    expect(eleventh.result.rejection?.retryAfterSeconds).toBe(60);
+    expect(eleventh.result.rejection?.retryAfterSeconds).toBe(300);
     expect(eleventh.result.events).toEqual([
-      { type: "AnswerRejected", gateId: "g.welcome", retryAfterSeconds: 60, at: START, by: ACTOR.userId, actorKind: "human" },
+      expect.objectContaining({ type: "AnswerRejected", gateId: "g.welcome", retryAfterSeconds: 300 }),
     ]);
     state = eleventh.state;
-    // attempts survive fold (rebuilt from AnswerRejected events)
-    expect(state.attempts["g.welcome"]).toHaveLength(11);
-
+    // A throttled try is logged but is not an attempt (obeying the wait works).
+    expect(state.attempts["g.welcome"]).toHaveLength(10);
     const twelfth = step(state, log, { type: "submitAnswer", gateId: "g.welcome", answer: "wrong-y" }, clock);
-    expect(twelfth.result.rejection?.retryAfterSeconds).toBe(120);
+    expect(twelfth.result.rejection?.retryAfterSeconds).toBe(300);
     state = twelfth.state;
-    expect(state.attempts["g.welcome"]).toHaveLength(12);
+    clock.advance(300 * 1000);
+    const afterWait = step(state, log, { type: "submitAnswer", gateId: "g.welcome", answer: "lanternfish" }, clock);
+    expect(afterWait.result.rejection).toBeUndefined();
+    expect(afterWait.state.solvedGates["g.welcome"]).toBeDefined();
   });
 
-  it("caps the wait at 900s", () => {
+  it("never asks for more than the window length", () => {
     const clock = new TestClock(START);
     const log = startLog();
     let state = fold(fixtureBundle, log);
-    let last = 0;
+    let max = 0;
     for (let i = 0; i < 20; i++) {
       const r = step(state, log, { type: "submitAnswer", gateId: "g.welcome", answer: `wrong-${i}` }, clock);
       state = r.state;
-      if (r.result.rejection?.retryAfterSeconds !== undefined) last = r.result.rejection.retryAfterSeconds;
+      max = Math.max(max, r.result.rejection?.retryAfterSeconds ?? 0);
     }
-    expect(last).toBe(900);
+    expect(max).toBe(600);
   });
 
   it("expires the rolling window and caps attempts memory at 50", () => {
     const clock = new TestClock(START);
     const log = startLog();
     let state = fold(fixtureBundle, log);
-    for (let i = 0; i < 55; i++) {
-      ({ state } = step(state, log, { type: "submitAnswer", gateId: "g.welcome", answer: `wrong-${i}` }, clock));
+    for (let batch = 0; batch < 6; batch++) {
+      for (let i = 0; i < 10; i++) {
+        ({ state } = step(state, log, { type: "submitAnswer", gateId: "g.welcome", answer: `wrong-${batch}-${i}` }, clock));
+      }
+      clock.advance(11 * MIN);
     }
     expect(state.attempts["g.welcome"]).toHaveLength(50);
-    clock.advance(11 * MIN); // everything on record is now outside the 10-minute window
     const retry = step(state, log, { type: "submitAnswer", gateId: "g.welcome", answer: "lanternfish" }, clock);
     expect(retry.result.rejection).toBeUndefined();
     expect(retry.state.solvedGates["g.welcome"]).toBeDefined();
@@ -392,7 +401,7 @@ describe("rate limiting (§8)", () => {
       log.length
     );
     expect(blocked.rejection?.code).toBe("rate_limited");
-    expect(blocked.rejection?.retryAfterSeconds).toBe(60);
+    expect(blocked.rejection?.retryAfterSeconds).toBe(600);
     // gate attempts and report attempts are independent buckets
     expect(state.attempts["g.welcome"]).toBeUndefined();
     expect(state.attempts["r.case"]).toHaveLength(10);
@@ -461,8 +470,11 @@ describe("hints (§8)", () => {
     expect(t1.state.score).toBe(-10);
     state = t1.state;
 
+    // Re-reading a paid tier is free and records nothing.
     const again = applyAt(state, { type: "requestHint", gateId: "g.welcome", tier: 1 }, clock, log.length);
-    expect(again.rejection?.code).toBe("invalid_input");
+    expect(again.rejection).toBeUndefined();
+    expect(again.events).toEqual([]);
+    expect(again.result).toEqual({ gateId: "g.welcome", tier: 1, text: t1.result.result && (t1.result.result as { text: string }).text, cost: 0 });
     const skip2 = applyAt(state, { type: "requestHint", gateId: "g.welcome", tier: 3 }, clock, log.length);
     expect(skip2.rejection?.code).toBe("invalid_input");
 
@@ -472,8 +484,10 @@ describe("hints (§8)", () => {
     expect(t2.state.score).toBe(-35);
     state = t2.state;
 
-    const afterSolve = applyAt(state, { type: "requestHint", gateId: "g.welcome", tier: 1 }, clock, log.length);
-    expect(afterSolve.rejection?.code).toBe("invalid_input");
+    ({ state } = step(state, log, { type: "submitAnswer", gateId: "g.welcome", answer: "lanternfish" }, clock));
+    // After the solve: paid tiers stay readable for free, new tiers are refused.
+    expect(applyAt(state, { type: "requestHint", gateId: "g.welcome", tier: 1 }, clock, log.length).result).toMatchObject({ cost: 0 });
+    expect(applyAt(state, { type: "requestHint", gateId: "g.welcome", tier: 3 }, clock, log.length).rejection?.code).toBe("already_solved");
   });
 
   it("rejects unknown gates and gates that are not yet available", () => {
@@ -490,19 +504,14 @@ describe("hints (§8)", () => {
 });
 
 describe("world events (§13)", () => {
-  it("fires after-triggered events at the START of the next apply, before the action's events, exactly once", () => {
+  it("fires after-triggered events in the same batch as the solve that triggers them, exactly once", () => {
     const clock = new TestClock(START);
     const log = startLog();
-    let state = fold(fixtureBundle, log);
-    const solve = step(state, log, { type: "submitAnswer", gateId: "g.welcome", answer: "lanternfish" }, clock);
-    state = solve.state;
-    expect(solve.result.events.some((e) => e.type === "WorldEventFired")).toBe(false);
+    const solve = step(fold(fixtureBundle, log), log, { type: "submitAnswer", gateId: "g.welcome", answer: "lanternfish" }, clock);
+    const types = solve.result.events.map((e) => e.type);
+    expect(types).toEqual(["GateSolved", "WorldEventFired"]);
+    expect(solve.result.events[1]).toMatchObject({ eventId: "e.welcome-mail" });
 
-    const next = applyAt(state, { type: "search", query: "anything" }, clock, log.length);
-    expect(next.events[0]?.type).toBe("WorldEventFired");
-    expect(next.events[0]).toMatchObject({ eventId: "e.welcome-mail" });
-
-    log.push(...next.events);
     const folded = fold(fixtureBundle, log);
     expect(folded.firedEvents.has("e.welcome-mail")).toBe(true);
     expect(folded.unlocked.has("a.mail-welcome")).toBe(true);
@@ -634,12 +643,9 @@ describe("terminal action", () => {
     const ok = applyAt(state, { type: "terminal", host: "shell.tut.iz", cwd: "/home/player", line: "cat flag.txt" }, clock, log.length);
     expect(ok.rejection).toBeUndefined();
     expect(ok.result).toEqual({ accepted: true });
-    // The only event is the due world event firing at the start of the apply
-    // (e.welcome-mail, triggered by the g.welcome solve); the terminal command
-    // itself contributes no events (§19.3 split).
-    expect(ok.events).toEqual([
-      { type: "WorldEventFired", eventId: "e.welcome-mail", at: START, by: ACTOR.userId, actorKind: "human" },
-    ]);
+    // The world event already fired with the g.welcome solve; the terminal
+    // command itself contributes no events (§19.3 split).
+    expect(ok.events).toEqual([]);
   });
 
   it("records overlay writes as existence markers in fold", () => {
@@ -732,9 +738,11 @@ describe("isWorldComplete and a full playthrough", () => {
     const ids = Object.values(state.evidence).map((e) => e.id);
     ({ state } = step(state, log, { type: "link", from: ids[0]!, to: ids[1]!, relation: "supports", confidence: 2 }, clock));
 
-    // 3. hints on g.welcome (tier 1 + 2), then the gated follow-up gate.
-    ({ state } = step(state, log, { type: "requestHint", gateId: "g.welcome", tier: 1 }, clock));
-    ({ state } = step(state, log, { type: "requestHint", gateId: "g.welcome", tier: 2 }, clock));
+    // 3. g.welcome is already solved, so new hint tiers are refused (and cost
+    // nothing); then the gated follow-up gate.
+    const late = step(state, log, { type: "requestHint", gateId: "g.welcome", tier: 1 }, clock);
+    expect(late.result.rejection?.code).toBe("already_solved");
+    state = late.state;
     step(state, log, { type: "submitAnswer", gateId: "g.gated", answer: "OPENSEASON" }, clock);
 
     // 4. read the flag on the terminal host (TerminalRead comes from exec via the server).
@@ -762,7 +770,7 @@ describe("isWorldComplete and a full playthrough", () => {
     expect(state.solvedGates["g.evidence"]).toBeDefined();
     expect(state.solvedGates["g.terminal"]).toBeDefined();
     expect(state.solvedGates["g.report"]).toBeDefined();
-    expect(state.score).toBe(100 + 40 + 60 + 30 + 50 - 10 - 25);
+    expect(state.score).toBe(100 + 40 + 60 + 30 + 50);
     expect(isWorldComplete(fixtureBundle, state)).toBe(true);
   });
 });

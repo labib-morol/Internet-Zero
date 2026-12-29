@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "./client.js";
 import { teamMembers, teams, users, type TeamRow } from "./schema.js";
 
@@ -45,8 +45,9 @@ export async function addTeamMember(
 }
 
 /**
- * The user's active team. A user may join several teams over time (invite
- * links, M2); until team switching exists the first membership wins.
+ * The user's active team when no session binding says otherwise. A user may
+ * join several teams over time (invite links); the most recent join wins, so
+ * recovering a session or signing in again lands in the team they last joined.
  */
 export async function firstTeamForUser(db: Db, userId: string): Promise<TeamRow | undefined> {
   const rows = await db
@@ -54,7 +55,7 @@ export async function firstTeamForUser(db: Db, userId: string): Promise<TeamRow 
     .from(teamMembers)
     .innerJoin(teams, eq(teamMembers.teamId, teams.id))
     .where(eq(teamMembers.userId, userId))
-    .orderBy(asc(teamMembers.joinedAt), asc(teams.createdAt))
+    .orderBy(desc(teamMembers.joinedAt), desc(teams.createdAt))
     .limit(1);
   return rows[0]?.team;
 }

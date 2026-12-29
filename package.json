@@ -17,7 +17,8 @@
     "format": "prettier --write .",
     "iz": "tsx tools/iz.ts",
     "test:e2e": "playwright test",
-    "dev": "tsx tools/dev.ts"
+    "dev": "tsx tools/dev.ts",
+    "fixtures:refresh": "sh tools/refresh-fixtures.sh"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

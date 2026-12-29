@@ -11,7 +11,7 @@ export function registerWorldsRoutes(app: FastifyInstance, ctx: AppContext): voi
     const current = ctx.bundles.get(request.auth.team.worldId);
     if (current === undefined) return reply.code(404).send({ error: 'world not found' });
     const { state } = await loadTeamState(ctx.db, current, request.auth.team.id);
-    const now = new Date().toISOString();
+    const now = ctx.clock.now();
     const worlds = WorldSummary.array().parse(
       [current].map((bundle) => ({
         worldId: bundle.world.id,

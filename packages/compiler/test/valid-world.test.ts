@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WorldBundle, normalizeAnswer } from "@iz/schema";
+import { SlotNormalizers, WorldBundle, normalizeAnswer } from "@iz/schema";
 import { hashAnswer } from "@iz/runtime";
 import { compileWorld, canonicalJson, computeBundleHash } from "../src/index.js";
 import { FIXTURE_DIR, TEST_SALT, cleanup, mutatedWorld } from "./helpers.js";
@@ -42,7 +42,7 @@ describe("compileWorld on the valid fixture world", () => {
     const slot = bundle.reports[0]!.groups[0]!.slots.find((s) => s.id === "slot.culprit")!;
     expect(slot).not.toHaveProperty("answers");
     expect(slot.answerHashes).toHaveLength(2);
-    const steps = ["nfkc", "lower", "trim", "collapse"] as const;
+    const steps = SlotNormalizers.identity;
     expect(slot.answerHashes).toContain(hashAnswer(TEST_SALT, "slot.culprit", normalizeAnswer("Mara Voss", steps)));
     expect(slot.answerHashes).toContain(hashAnswer(TEST_SALT, "slot.culprit", normalizeAnswer("p.mara", steps)));
   });
@@ -81,7 +81,7 @@ describe("compileWorld on the valid fixture world", () => {
     const conf = bundle.artifacts.find((a) => a.id === "a.term.fix.pcp.etc-printers.conf")!;
     expect(conf.kind).toBe("terminal-file");
     expect(conf.body).toContain("papercut-7331");
-    expect(conf.collectible).toBe(false);
+    expect(conf.collectible).toBe(true);
     expect(conf.meta.motd).toBe("NODE TERMINAL — authorized staff only");
   });
 
@@ -111,7 +111,9 @@ describe("compileWorld on the valid fixture world", () => {
     expect(types.has("signature")).toBe(true);
     expect(types.has("stamp")).toBe(true);
     const fixed = findNode(readme.ast, (n) => n.type === "redaction");
-    expect(fixed).toMatchObject({ type: "redaction", removable: false, text: "rotated by the vendor technician" });
+    // Fixed redactions keep only a same-length mask: the text never ships.
+    expect(fixed).toMatchObject({ type: "redaction", removable: false, text: "\u2588".repeat("rotated by the vendor technician".length) });
+    expect(JSON.stringify(bundle)).not.toContain("rotated by the vendor technician");
 
     const lie = bundle.artifacts.find((a) => a.id === "a.m-lie")!;
     const removable = findNode(lie.ast, (n) => n.type === "redaction");

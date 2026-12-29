@@ -11,9 +11,12 @@ import type {
   NotFound,
   RuntimeState,
   TerminalView,
+  SafeNode,
   ViewModel,
   WorldBundle,
 } from "@iz/schema";
+
+type SafeRoot = Extract<SafeNode, { type: "root" }>;
 import { artifactVisible } from "@iz/runtime";
 
 
@@ -248,13 +251,33 @@ export function forgeView(bundle: WorldBundle, state: RuntimeState, host: string
         state: issue.state,
         author: identityRef(bundle, issue.author),
         date: issue.date,
-        ast: artifact.ast,
-        comments: issue.comments.map((c) => ({ author: identityRef(bundle, c.author), date: c.date, ast: artifact.ast })),
+        ast: issueBodyAst(artifact),
+        comments: issue.comments.map((c, i) => ({ author: identityRef(bundle, c.author), date: c.date, ast: issueCommentAst(artifact, i) })),
       },
     };
   }
 
   return notFound(host, rawPath);
+}
+
+/** The issue artifact AST is body blocks followed by one blockquote per comment. */
+function rootChildren(ast: SafeNode): SafeNode[] {
+  return ast.type === "root" ? ast.children : [ast];
+}
+
+function issueBodyAst(artifact: { ast: SafeNode; meta: Record<string, string | number> }): SafeRoot {
+  const children = rootChildren(artifact.ast);
+  const n = typeof artifact.meta.bodyBlocks === "number" ? artifact.meta.bodyBlocks : children.length;
+  return { type: "root", children: children.slice(0, n) };
+}
+
+function issueCommentAst(artifact: { ast: SafeNode; meta: Record<string, string | number> }, index: number): SafeRoot {
+  const children = rootChildren(artifact.ast);
+  const n = typeof artifact.meta.bodyBlocks === "number" ? artifact.meta.bodyBlocks : children.length;
+  const quote = children[n + index];
+  if (quote === undefined || quote.type !== "blockquote") return { type: "root", children: [] };
+  // Drop the "@author date" header paragraph; the view renders author/date itself.
+  return { type: "root", children: quote.children.slice(1) };
 }
 
 export function forgeCollectibles(view: ViewModel): Collectible[] {
@@ -278,12 +301,28 @@ export function mailView(bundle: WorldBundle, state: RuntimeState, host: string,
   const path = rawPath.replace(/^\//, "");
   const segments = path.split("/").filter((s) => s !== "");
   const [mailboxId, second, third] = segments;
+  const visibleIn = (box: (typeof bundle.mailboxes)[number]) =>
+    box.messages.filter((msg) => {
+      const artifact = bundle.artifacts.find((a) => a.id === msg.id);
+      return artifact !== undefined && visible(bundle, state, artifact, now);
+    });
+  if (mailboxId === undefined) {
+    // Host root: list recovered mailboxes that currently hold visible mail.
+    const mailboxes = bundle.mailboxes
+      .map((box) => ({ box, msgs: visibleIn(box) }))
+      .filter(({ msgs }) => msgs.length > 0)
+      .map(({ box, msgs }) => ({
+        mailboxId: box.id,
+        owner: identityRef(bundle, box.owner),
+        messageCount: msgs.length,
+        lastDate: msgs.map((m) => m.date).sort().at(-1)!,
+      }));
+    if (mailboxes.length === 0) return notFound(host, rawPath);
+    return { view: "mail-directory", mailboxes };
+  }
   const mailbox = bundle.mailboxes.find((m) => m.id === mailboxId);
   if (mailbox === undefined) return notFound(host, rawPath);
-  const messages = mailbox.messages.filter((msg) => {
-    const artifact = bundle.artifacts.find((a) => a.id === msg.id);
-    return artifact !== undefined && visible(bundle, state, artifact, now);
-  });
+  const messages = visibleIn(mailbox);
   if (messages.length === 0) return notFound(host, rawPath);
 
   const messageView = (msg: (typeof messages)[number]) => {
@@ -364,18 +403,26 @@ export function archiveView(bundle: WorldBundle, state: RuntimeState, host: stri
   const segments = path.split("/").filter((s) => s !== "");
 
   if (segments[0] === "search") {
-    const query = decodeURIComponent(segments.slice(1).join("/") ?? "");
-    const q = query.toLowerCase();
+    const rawQuery = segments.slice(1).join("/");
+    let query = rawQuery;
+    try {
+      query = decodeURIComponent(rawQuery);
+    } catch {
+      // A stray "%" is a literal character, not a crash.
+    }
+    const q = query.toLowerCase().trim();
     const results = bundle.artifacts
       .filter((a) => a.kind === "archive-document" && a.host === host && visible(bundle, state, a, now))
       .filter((a) => q === "" || a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q))
       .sort((a, b) => (a.title.toLowerCase().startsWith(q) ? -1 : 0) - (b.title.toLowerCase().startsWith(q) ? -1 : 0) || a.title.localeCompare(b.title))
       .slice(0, 20)
-      .map((a) => ({ artifactId: a.id, title: a.title, type: String(a.meta.type ?? "document"), date: String(a.meta.date ?? ""), snippet: a.body.slice(0, 160) }));
+      .map((a) => ({ artifactId: a.id, title: a.title, type: String(a.meta.type ?? "document"), date: String(a.meta.date ?? ""), snippet: snippetAround(a.body, q) }));
     return { view: "archive-search", query, results };
   }
 
-  if (segments[0] === "doc" && segments[1] !== undefined) {
+  // "/documents/:id" is the declared route and the artifact path; "/doc/:id"
+  // stays as a short alias for older links.
+  if ((segments[0] === "documents" || segments[0] === "doc") && segments[1] !== undefined) {
     const id = segments[1];
     const artifact = bundle.artifacts.find((a) => a.kind === "archive-document" && a.host === host && (a.id === id || a.path === `documents/${id}`));
     if (artifact === undefined || !visible(bundle, state, artifact, now)) return notFound(host, rawPath);
@@ -391,8 +438,11 @@ export function archiveView(bundle: WorldBundle, state: RuntimeState, host: stri
         date: String(doc.meta.date ?? ""),
         source: String(doc.meta.source ?? ""),
         ast: doc.ast,
-        meta: Object.fromEntries(Object.entries(doc.meta).filter(([key]) => key !== 'redactions').map(([k, v]) => [k, String(v)])),
-        assets: [],
+        meta: Object.fromEntries(Object.entries(doc.meta).filter(([key]) => key !== "redactions" && key !== "assets").map(([k, v]) => [k, String(v)])),
+        assets: String(doc.meta.assets ?? "")
+          .split(",")
+          .filter((id) => id.length > 0)
+          .map((assetId, i) => ({ assetId, label: `Attachment ${i + 1}` })),
         removableRedactions,
       },
     };
@@ -400,6 +450,15 @@ export function archiveView(bundle: WorldBundle, state: RuntimeState, host: stri
 
   if (segments.length === 0) return { view: "archive-search", query: "", results: [] };
   return notFound(host, rawPath);
+}
+
+/** A short excerpt of `body` centred on the first match of `q` (search UX). */
+function snippetAround(body: string, q: string): string {
+  const flat = body.replace(/\s+/g, " ").trim();
+  const at = q === "" ? -1 : flat.toLowerCase().indexOf(q);
+  if (at < 0) return flat.slice(0, 160);
+  const start = Math.max(0, at - 60);
+  return `${start > 0 ? "\u2026" : ""}${flat.slice(start, start + 160)}${start + 160 < flat.length ? "\u2026" : ""}`;
 }
 
 function countRemovableRedactions(node: { type: string; [k: string]: unknown }): number {

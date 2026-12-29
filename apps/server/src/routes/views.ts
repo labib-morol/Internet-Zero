@@ -36,7 +36,7 @@ export function registerViewRoutes(app: FastifyInstance, ctx: AppContext): void 
       return { view: { notFound: true, host, path }, collectibles: [] };
     }
     const { state } = await loadTeamState(ctx.db, bundle, auth.team.id);
-    const now = new Date().toISOString();
+    const now = ctx.clock.now();
     if (!hostReachable(bundle, hostDef, state, (id) => state.unlocked.has(id), now)) {
       return { view: { notFound: true, host, path }, collectibles: [] };
     }

@@ -18,7 +18,7 @@ export function registerCaseRoutes(app: FastifyInstance, ctx: AppContext): void 
       return reply.code(409).send({ error: "world build no longer matches the team" });
     }
     const { state } = await loadTeamState(ctx.db, bundle, auth.team.id);
-    const now = new Date().toISOString();
+    const now = ctx.clock.now();
     // A gate is "open" when its requires condition is satisfied in state.
     const { evaluateCondition } = await import("@iz/runtime");
     const openGates = bundle.gates

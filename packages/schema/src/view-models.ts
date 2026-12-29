@@ -209,7 +209,16 @@ export const MailMessageViewSingle = z.strictObject({
 });
 export type MailMessageViewSingle = z.infer<typeof MailMessageViewSingle>;
 
-export const MailView = z.discriminatedUnion("view", [MailboxView, MailThreadView, MailMessageViewSingle]);
+/** Host root of DEADLETTER: the recovered mailboxes that hold visible mail. */
+export const MailDirectoryView = z.strictObject({
+  view: z.literal("mail-directory"),
+  mailboxes: z.array(
+    z.strictObject({ mailboxId: z.string(), owner: IdentityRef, messageCount: z.number().int(), lastDate: IsoTime })
+  ),
+});
+export type MailDirectoryView = z.infer<typeof MailDirectoryView>;
+
+export const MailView = z.discriminatedUnion("view", [MailDirectoryView, MailboxView, MailThreadView, MailMessageViewSingle]);
 export type MailView = z.infer<typeof MailView>;
 
 // ---------------------------------------------------------------------------

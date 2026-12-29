@@ -27,16 +27,17 @@ export function forumView(
   if (boards.length === 0) return notFound;
   const segments = rawPath.replace(/^\//, "").split("/").filter((s) => s !== "");
 
+  // Only visible posts count; a thread with no visible post does not exist yet.
+  const visiblePosts = (thread: ForumBoard["threads"][number]) => thread.posts.filter((post) => postVisible(bundle, state, post.id, now));
+
   if (segments.length === 0) {
     return {
       view: "forum-board-list",
       host,
-      boards: boards.map((board) => ({
-        boardId: board.id,
-        name: board.name,
-        threads: board.threads.length,
-        posts: board.threads.reduce((sum, thread) => sum + thread.posts.length, 0),
-      })),
+      boards: boards.map((board) => {
+        const counts = board.threads.map((thread) => visiblePosts(thread).length).filter((n) => n > 0);
+        return { boardId: board.id, name: board.name, threads: counts.length, posts: counts.reduce((sum, n) => sum + n, 0) };
+      }),
     };
   }
 
@@ -44,17 +45,18 @@ export function forumView(
   if (board === undefined) return notFound;
 
   if (segments.length === 1) {
-    const threads = board.threads.map((thread) => {
-      const visible = thread.posts.filter((post) => postVisible(bundle, state, post.id, now));
+    const threads = board.threads.flatMap((thread) => {
+      const visible = visiblePosts(thread);
+      if (visible.length === 0) return [];
       const last = visible[visible.length - 1];
-      return {
+      return [{
         threadId: thread.id,
         title: thread.title,
         pinned: thread.pinned,
         posts: visible.length,
         lastAt: last?.at ?? "",
         lastAuthor: last?.author ?? "",
-      };
+      }];
     });
     return { view: "forum-board", host, artifactId: null, boardId: board.id, boardName: board.name, threads };
   }

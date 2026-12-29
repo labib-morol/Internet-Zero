@@ -90,7 +90,10 @@ function parseMarker(kind: string, argsRaw: string, pos: Pos): SafeNode {
       if (mode !== "removable" && mode !== "fixed") {
         throw new MarkdownError("marker", `[[redaction:...]] mode must be "removable" or "fixed", got "${mode ?? ""}"`, pos.line, pos.column);
       }
-      return { type: "redaction", text, removable: mode === "removable" };
+      // A fixed redaction is permanent: its text never leaves the compiler.
+      // Only a same-length mask is kept so the rendered bar keeps its width.
+      if (mode === "fixed") return { type: "redaction", text: "\u2588".repeat(Math.min(text.length, 64)), removable: false };
+      return { type: "redaction", text, removable: true };
     }
     case "signature": {
       if (args.length !== 4) {

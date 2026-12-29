@@ -7,7 +7,7 @@ import type { Db } from "./db/client.js";
 import { nextSeq, readAfter } from "./db/events.js";
 import type { EventEnvelope } from "./db/events.js";
 import { findLiveSession } from "./db/sessions.js";
-import { firstTeamForUser } from "./db/teams.js";
+import { firstTeamForUser, getTeam } from "./db/teams.js";
 import { hashToken } from "./auth.js";
 import type { SubmitOutcome, TeamLocks } from "./game.js";
 
@@ -128,7 +128,10 @@ export async function registerWebsocket(app: FastifyInstance, ctx: WsContext): P
         if (conn.teamId !== undefined) return closeConn(1008, "already authenticated");
         const session = await findLiveSession(ctx.db, hashToken(msg.sessionToken));
         if (session === undefined) return closeConn(1008, "unauthorized");
-        const team = await firstTeamForUser(ctx.db, session.user.id);
+        // Same resolution as REST authenticate(): the session's bound team
+        // (set by invite-join) wins over the user's default membership.
+        const bound = session.session.teamId !== null ? await getTeam(ctx.db, session.session.teamId) : undefined;
+        const team = bound ?? (await firstTeamForUser(ctx.db, session.user.id));
         if (team === undefined) return closeConn(1008, "no team");
         const bundle = ctx.getBundle(team.worldId);
         if (bundle === undefined || bundle.bundleHash !== team.bundleHash) {

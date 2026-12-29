@@ -1,6 +1,6 @@
 import type { Action, RuntimeState, SafeNode, ViewModel, WorldBundle } from '@iz/schema';
 import { evaluateCondition, hostReachable, isWorldComplete, visibleArtifacts } from '@iz/runtime';
-import { forgeView, mailView, archiveView, terminalView, forumView, forgeCollectibles, mailCollectibles, archiveCollectibles } from '@iz/services';
+import { forgeView, mailView, archiveView, terminalView, forumView, forgeCollectibles, mailCollectibles, archiveCollectibles, forumCollectibles } from '@iz/services';
 import type { AppContext } from './app-context.js';
 import { loadTeamState } from './game.js';
 
@@ -24,10 +24,18 @@ function viewText(value: unknown): string {
   if (Array.isArray(value)) return value.map(viewText).join('\n');
   if (typeof value === 'object') {
     const record = value as Record<string, unknown>;
-    if (record.type === 'redaction') return '[REDACTED]';
+    if (record.type === 'redaction') return record.removable === true ? '[REDACTED: removable layer, see iz_inspect]' : '[REDACTED]';
     return Object.entries(record).filter(([key]) => !['type', 'view', 'artifactId'].includes(key)).map(([, item]) => viewText(item)).join('\n');
   }
   return '';
+}
+
+function removableLayers(node: unknown): string[] {
+  if (!node || typeof node !== 'object') return [];
+  if (Array.isArray(node)) return node.flatMap(removableLayers);
+  const record = node as { type?: string; removable?: boolean; text?: string; children?: unknown };
+  if (record.type === 'redaction') return record.removable === true && typeof record.text === 'string' ? [record.text] : [];
+  return removableLayers(record.children);
 }
 
 function gameLinks(value: unknown): string[] {
@@ -60,7 +68,12 @@ export function gameToolBridge(ctx: AppContext, teamId: string, userId: string, 
     if (name === 'iz_inspect') {
       const a = available.find((item) => item.id === input.artifactId);
       if (!a) throw new Error('Unavailable');
-      return { meta: Object.fromEntries(Object.entries(a.meta).filter(([key]) => !['redactions', 'attachments'].includes(key))) };
+      // "Inspect layers" parity with the human UI: removable redactions are
+      // peelable layers, so their text is returned here. Fixed ones never are.
+      return {
+        meta: Object.fromEntries(Object.entries(a.meta).filter(([key]) => !['redactions', 'attachments', 'bodyBlocks'].includes(key))),
+        layers: removableLayers(a.ast),
+      };
     }
     if (name === 'iz_search') {
       const query = String(input.query);
@@ -75,11 +88,11 @@ export function gameToolBridge(ctx: AppContext, teamId: string, userId: string, 
       if (outcome.rejection) throw new Error('Unavailable');
       state = (await loadTeamState(ctx.db, bundle, teamId)).state;
       const slash = url.indexOf('/');
-      const host = slash === -1 ? url : url.slice(0, slash);
+      const host = (slash === -1 ? url : url.slice(0, slash)).trim().toLowerCase();
       const path = slash === -1 ? '/' : url.slice(slash);
       const view = viewFor(bundle, state, host, path, now);
       if ('notFound' in view) throw new Error('Unavailable');
-      const collectibles = [...forgeCollectibles(view), ...mailCollectibles(view), ...archiveCollectibles(view)];
+      const collectibles = [...forgeCollectibles(view), ...mailCollectibles(view), ...archiveCollectibles(view), ...forumCollectibles(view)];
       return { url, title: 'name' in view ? view.name : 'subject' in view ? view.subject : view.view, text: viewText(view), collectibles, links: gameLinks(view) };
     }
     const mapped: Record<string, Action> = {
@@ -96,7 +109,8 @@ export function gameToolBridge(ctx: AppContext, teamId: string, userId: string, 
     const outcome = await action(a);
     if (name === 'iz_submit_answer') return { accepted: !outcome.rejection, ...(outcome.rejection?.retryAfterSeconds ? { retryAfterSeconds: outcome.rejection.retryAfterSeconds } : {}) };
     if (name === 'iz_submit_report') return { acceptedGroups: outcome.rejection ? [] : (outcome.result as { acceptedGroups: string[] }).acceptedGroups, ...(outcome.rejection?.retryAfterSeconds ? { retryAfterSeconds: outcome.rejection.retryAfterSeconds } : {}) };
-    if (outcome.rejection) throw new Error('Action rejected');
+    // Rejection messages are written for players and never carry canon.
+    if (outcome.rejection) throw new Error(outcome.rejection.message);
     const result = outcome.result as Record<string, unknown>;
     if (name === 'iz_request_hint') return { text: result.text, cost: result.cost };
     if (name === 'iz_terminal') { cwdByHost.set(String(input.host), String(result.cwd)); return { output: result.output, cwd: result.cwd }; }

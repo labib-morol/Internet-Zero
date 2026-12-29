@@ -63,6 +63,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
 
   const app = fastify({
     bodyLimit: REST_BODY_LIMIT,
+    // Without this, every player behind a PaaS proxy shares one rate-limit bucket.
+    trustProxy: (_address: string, hop: number) => hop < config.trustProxy,
     genReqId: () => randomUUID(),
     logger: {
       level: config.logLevel,

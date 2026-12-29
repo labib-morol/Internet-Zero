@@ -30,6 +30,8 @@ export type ForgeRepoIndex = {
 export type ExecContext = {
   host: string;
   user: string;
+  /** In-fiction account name for whoami (host metadata), if the world sets one. */
+  login?: string;
   now: string;
   /** Git-style history inside a repo directory (from the forge data). */
   forge?: ForgeRepoIndex[];
@@ -51,10 +53,6 @@ export const MAX_OVERLAY_FILES = 100;
 
 class ExecError extends Error {}
 
-function readArgvFlag(argv: string[], flag: string): boolean {
-  return argv.includes(flag);
-}
-
 function numericArg(argv: string[], flag: string, fallback: number): number {
   const i = argv.indexOf(flag);
   if (i === -1 || i + 1 >= argv.length) return fallback;
@@ -67,24 +65,87 @@ function cmdOf(argv: string[]): string {
 }
 
 function boundedPattern(pattern: string, ignoreCase: boolean): RegExp {
-  if (pattern.length > 256 || /[()*+?{}|]|\\[1-9]/.test(pattern)) {
-    throw new ExecError('grep: unsupported pattern; repetition, groups and alternation are not supported');
+  // Escaped characters ("\?", "\(") are literals and carry no ReDoS risk; only
+  // unescaped repetition, groups, alternation and backreferences are refused.
+  const unescaped = pattern.replace(/\\[^1-9]/g, "");
+  if (pattern.length > 256 || /[()*+?{}|]|\\[1-9]/.test(unescaped)) {
+    throw new ExecError('grep: unsupported pattern; repetition, groups and alternation are not supported (escape them: \\?)');
   }
   try { return new RegExp(pattern, ignoreCase ? 'i' : ''); }
   catch { throw new ExecError('grep: invalid pattern'); }
 }
 
-/** Apply the allowed trailing filters (§10.5: only | grep, | head, | tail). */
+type GrepOpts = { ignoreCase: boolean; invert: boolean; count: boolean; numbers: boolean; recursive: boolean; rest: string[] };
+
+/** grep flags: -i -v -c -n -r, combinable ("-in"). */
+function grepOpts(args: string[]): GrepOpts {
+  const opts: GrepOpts = { ignoreCase: false, invert: false, count: false, numbers: false, recursive: false, rest: [] };
+  for (const a of args) {
+    if (/^-[ivcnrR]+$/.test(a)) {
+      for (const ch of a.slice(1)) {
+        if (ch === "i") opts.ignoreCase = true;
+        else if (ch === "v") opts.invert = true;
+        else if (ch === "c") opts.count = true;
+        else if (ch === "n") opts.numbers = true;
+        else opts.recursive = true;
+      }
+    } else opts.rest.push(a);
+  }
+  return opts;
+}
+
+function grepLines(lines: string[], re: RegExp, opts: GrepOpts, prefix = ""): string[] {
+  const out: string[] = [];
+  lines.forEach((l, i) => {
+    if (re.test(l) !== opts.invert) out.push(`${prefix}${opts.numbers ? `${i + 1}:` : ""}${l}`);
+  });
+  return out;
+}
+
+/** Apply the trailing text filters (§10.5 plus sort/uniq/wc/cut). Pure. */
 function applyFilters(text: string, pipeline: Pipeline): string {
   let lines = text.split("\n");
   for (const f of pipeline.filters) {
     if (f.cmd === "grep") {
-      const args = f.argv.slice(1).filter((a) => a !== "-i");
-      const ignoreCase = f.argv.includes("-i");
-      const pattern = args[0];
-      if (pattern === undefined) throw new ExecError("usage: grep [-i] PATTERN");
-      const re = boundedPattern(pattern, ignoreCase);
-      lines = lines.filter((l) => re.test(l));
+      const opts = grepOpts(f.argv.slice(1));
+      const pattern = opts.rest[0];
+      if (pattern === undefined) throw new ExecError("usage: grep [-ivcn] PATTERN");
+      const re = boundedPattern(pattern, opts.ignoreCase);
+      const hits = grepLines(splitLines(lines.join("\n")), re, opts);
+      lines = opts.count ? [String(hits.length)] : hits;
+    } else if (f.cmd === "sort") {
+      const all = splitLines(lines.join("\n"));
+      const numeric = f.argv.some((a) => /^-[a-z]*n/.test(a));
+      const reverse = f.argv.some((a) => /^-[a-z]*r/.test(a));
+      all.sort((a, b) => (numeric ? (Number.parseFloat(a) || 0) - (Number.parseFloat(b) || 0) || a.localeCompare(b) : a < b ? -1 : a > b ? 1 : 0));
+      lines = reverse ? all.reverse() : all;
+    } else if (f.cmd === "uniq") {
+      const count = f.argv.includes("-c");
+      const out: Array<{ line: string; n: number }> = [];
+      for (const l of splitLines(lines.join("\n"))) {
+        const last = out[out.length - 1];
+        if (last !== undefined && last.line === l) last.n += 1;
+        else out.push({ line: l, n: 1 });
+      }
+      lines = out.map((o) => (count ? `${String(o.n).padStart(7)} ${o.line}` : o.line));
+    } else if (f.cmd === "wc") {
+      const content = lines.join("\n");
+      const lineCount = content === "" ? 0 : splitLines(content).length;
+      const words = content.split(/\s+/).filter((w) => w.length > 0).length;
+      if (f.argv.includes("-l")) lines = [String(lineCount)];
+      else if (f.argv.includes("-w")) lines = [String(words)];
+      else if (f.argv.includes("-c")) lines = [String(content.length)];
+      else lines = [`${lineCount} ${words} ${content.length}`];
+    } else if (f.cmd === "cut") {
+      const delim = f.argv[f.argv.indexOf("-d") + 1] ?? "\t";
+      const fieldsArg = f.argv[f.argv.indexOf("-f") + 1];
+      if (!f.argv.includes("-f") || fieldsArg === undefined) throw new ExecError("usage: cut -d DELIM -f N[,M]");
+      const fields = fieldsArg.split(",").map((n) => Number.parseInt(n, 10)).filter((n) => n > 0);
+      const d = f.argv.includes("-d") ? delim : "\t";
+      lines = splitLines(lines.join("\n")).map((l) => {
+        const parts = l.split(d);
+        return fields.map((n) => parts[n - 1] ?? "").join(d);
+      });
     } else if (f.cmd === "head") {
       lines = splitLines(lines.join("\n")).slice(0, numericArg(f.argv, "-n", 10));
     } else {
@@ -103,10 +164,11 @@ function capOutput(text: string): string {
 }
 
 const HELP = `NODE TERMINAL — available commands:
-  ls, cd, pwd, cat, head, tail, grep, find, file, strings, hexdump, stat
-  whoami, date, decode <base64|hex|rot13> <text>, log (in a repo), verify <name>
-  pipes: | grep [-i] PATTERN, | head [-n N], | tail [-n N]
-  redirect: command > note.txt (writes to your overlay)
+  ls [-l], cd, pwd, cat, head, tail, grep [-ivcnr], find [DIR] [-name TEXT]
+  file, strings, hexdump, stat, whoami, date
+  decode <base64|hex|rot13> <text>, log (in a repo), verify <sha>
+  pipes: | grep, | head -n N, | tail -n N, | sort [-nr], | uniq [-c], | wc [-l], | cut -d D -f N
+  redirect: command > note.txt (writes a private note to your overlay)
   connect <host>, logout, clear, history — handled by your session
 Everything here is a simulation inside the game world.`;
 
@@ -162,15 +224,26 @@ export function exec(
       break;
 
     case "ls": {
-      const target = pathArg(argv[1]);
+      // Listing never counts as reading a file's content.
+      const flags = argv.slice(1).filter((a) => a.startsWith("-"));
+      const long = flags.some((a) => a.includes("l"));
+      const operand = argv.slice(1).find((a) => !a.startsWith("-"));
+      const target = pathArg(operand);
       if (!isDir(fs, view, target)) {
         const r = readForCommand(fs, view, target);
-        text = r.found ? argv[1]! : `ls: ${argv[1]}: no such file or directory`;
-        if (r.found && !r.fromOverlay) events.push({ type: "TerminalRead", host: ctx.host, path: target });
+        text = r.found ? (long ? `-rw-r--r--  ${String(r.content.length).padStart(7)}  ${operand}` : operand!) : `ls: ${operand}: no such file or directory`;
         break;
       }
       const entries = listDir(fs, view, target);
-      text = entries.length === 0 ? "" : entries.map((e) => (e.kind === "dir" ? `${e.name}/` : e.name)).join("\n");
+      text = entries
+        .map((e) => {
+          if (!long) return e.kind === "dir" ? `${e.name}/` : e.name;
+          if (e.kind === "dir") return `drwxr-xr-x        -  ${e.name}/`;
+          const r = readForCommand(fs, view, normalizePath(target, e.name));
+          const size = r.found ? r.content.length : 0;
+          return `${r.found && r.fromOverlay ? "-rw-------" : "-r--r--r--"}  ${String(size).padStart(7)}  ${e.name}`;
+        })
+        .join("\n");
       break;
     }
 
@@ -202,27 +275,53 @@ export function exec(
     }
 
     case "grep": {
-      const ignoreCase = readArgvFlag(argv, "-i");
-      const rest = argv.slice(1).filter((a) => a !== "-i");
-      const pattern = rest[0];
-      if (pattern === undefined) throw new ExecError("usage: grep [-i] PATTERN [FILE...]");
-      const re = boundedPattern(pattern, ignoreCase);
-      const files = rest.slice(1);
-      if (files.length === 0) throw new ExecError("grep: no input (pipe from a command or name a file)");
+      const opts = grepOpts(argv.slice(1));
+      const pattern = opts.rest[0];
+      if (pattern === undefined) throw new ExecError("usage: grep [-ivcnr] PATTERN [FILE|DIR...]");
+      const re = boundedPattern(pattern, opts.ignoreCase);
+      const operands = opts.rest.slice(1);
+      if (operands.length === 0) throw new ExecError("grep: no input (pipe from a command or name a file)");
+      // -r expands directories into the files below them (world + overlay).
+      const files: string[] = [];
+      for (const op of operands) {
+        const p = pathArg(op);
+        if (isDir(fs, view, p)) {
+          if (!opts.recursive) throw new ExecError(`grep: ${op}: is a directory (use grep -r)`);
+          const prefix = p === "/" ? "/" : `${p}/`;
+          files.push(...[...new Set([...Object.keys(fs), ...Object.keys(view)])].filter((k) => k.startsWith(prefix)).sort());
+        } else files.push(p);
+      }
+      const multi = files.length > 1 || opts.recursive;
       const chunks: string[] = [];
+      let total = 0;
       for (const f of files) {
         const content = readTarget(f).content;
-        for (const l of content.split("\n")) if (re.test(l)) chunks.push(files.length > 1 ? `${f}:${l}` : l);
+        const hits = grepLines(splitLines(content), re, opts, multi ? `${f}:` : "");
+        total += hits.length;
+        if (!opts.count) chunks.push(...hits);
+        else if (multi) chunks.push(`${f}:${hits.length}`);
       }
-      text = chunks.join("\n");
+      text = opts.count && !multi ? String(total) : chunks.join("\n");
       break;
     }
 
     case "find": {
-      const needle = (argv[1] ?? "").replace(/\*/g, "");
-      const all = [...Object.keys(fs), ...Object.keys(view)];
+      // find [DIR] [-name TEXT]: TEXT (with * wildcards) matches file names.
+      // find WORD, where WORD is not a directory, matches anywhere in the path.
+      const nameAt = argv.indexOf("-name");
+      const nameNeedle = nameAt === -1 ? "" : (argv[nameAt + 1] ?? "").replace(/\*/g, "").toLowerCase();
+      let pathNeedle = "";
+      const operand = argv.slice(1).find((a, i) => !a.startsWith("-") && argv[i] !== "-name");
+      // "find WORD" where WORD is not a directory means "find files named like WORD".
+      const operandIsDir = operand !== undefined && isDir(fs, view, pathArg(operand));
+      if (operand !== undefined && !operandIsDir) pathNeedle = operand.replace(/\*/g, "").toLowerCase();
+      const root = operandIsDir ? pathArg(operand) : operand === undefined ? cwdN : "/";
+      const prefix = root === "/" ? "/" : `${root}/`;
+      const all = [...new Set([...Object.keys(fs), ...Object.keys(view)])];
       text = all
-        .filter((p) => p.includes(needle))
+        .filter((p) => p.startsWith(prefix))
+        .filter((p) => nameNeedle === "" || p.slice(p.lastIndexOf("/") + 1).toLowerCase().includes(nameNeedle))
+        .filter((p) => pathNeedle === "" || p.toLowerCase().includes(pathNeedle))
         .sort()
         .join("\n");
       break;
@@ -269,7 +368,6 @@ export function exec(
       const p = pathArg(argv[1]);
       const r = readForCommand(fs, view, p);
       if (r.found) {
-        if (!r.fromOverlay) events.push({ type: "TerminalRead", host: ctx.host, path: p });
         text = `  File: ${p}\n  Size: ${r.content.length}\n Type: ${r.fromOverlay ? "overlay file" : "world file"}`;
       } else if (isDir(fs, view, p)) {
         text = `  File: ${p}\n Type: directory`;
@@ -280,7 +378,7 @@ export function exec(
     }
 
     case "whoami":
-      text = ctx.user;
+      text = ctx.login ?? ctx.user;
       break;
 
     case "date":
@@ -338,10 +436,15 @@ export function exec(
   text = applyFilters(text, pipeline);
 
   if (pipeline.redirect) {
-    const target = normalizePath("/", pipeline.redirect.path).replace(/^\/+/, "");
+    // Relative to the current directory, like a real shell.
+    const absolute = normalizePath(cwdN, pipeline.redirect.path);
+    const target = absolute.replace(/^\/+/, "");
     if (target === "") throw new ExecError("redirection: bad file name");
+    // World files are read-only: an overlay copy must never shadow evidence
+    // (it would also make a required read impossible forever).
+    if (absolute in fs || isDir(fs, {}, absolute)) throw new ExecError(`redirection: ${pipeline.redirect.path}: read-only world file`);
     const existingOverlayCount = Object.keys(overlay).length + Object.keys(overlayPatch).length;
-    if (!(pipeline.redirect.path in overlay) && existingOverlayCount >= MAX_OVERLAY_FILES) {
+    if (!(target in overlay) && existingOverlayCount >= MAX_OVERLAY_FILES) {
       throw new ExecError(`overlay limit reached (${MAX_OVERLAY_FILES} files)`);
     }
     if (text.length > MAX_FILE_SIZE) throw new ExecError("redirection: file exceeds 64 KB limit");

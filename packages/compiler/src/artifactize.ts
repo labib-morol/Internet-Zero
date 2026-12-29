@@ -100,6 +100,13 @@ export function artifactize(source: WorldSourceFiles, assets: AssetIndex): Artif
       }
     }
   }
+  // Forum edit histories inherit the gating of the post they belong to, so a
+  // gated post's pre-edit text is never visible before the post itself.
+  for (const artifact of artifacts) {
+    const parent = artifact.meta.historyOf;
+    if (typeof parent !== "string") continue;
+    for (const cond of visibility.get(parent) ?? []) push(artifact.id, cond);
+  }
   for (const artifact of artifacts) {
     const conds = visibility.get(artifact.id);
     if (conds === undefined) continue;
@@ -144,6 +151,8 @@ export function artifactize(source: WorldSourceFiles, assets: AssetIndex): Artif
 }
 
 function eventTriggerCond(event: WorldSourceFiles["events"][number]): Cond {
-  if (event.trigger.kind === "after") return { gateSolved: event.trigger.gateSolved };
-  return { timeReached: event.trigger.time };
+  const trigger: Cond = event.trigger.kind === "after" ? { gateSolved: event.trigger.gateSolved } : { timeReached: event.trigger.time };
+  // An event that only fires once its `requires` holds must not reveal its
+  // artifacts earlier through the derived visibility condition.
+  return event.requires === undefined ? trigger : { all: [trigger, event.requires] };
 }

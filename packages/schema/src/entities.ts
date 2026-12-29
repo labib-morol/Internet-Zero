@@ -178,6 +178,8 @@ export const TerminalHostMeta = z.strictObject({
   connectGate: Id.optional(),
   /** Paths whose reads form this world's authored ending. */
   completionFiles: z.array(z.string()).optional(),
+  /** In-fiction account name shown by `whoami` once connected. */
+  user: z.string().regex(/^[a-z0-9._-]{1,32}$/).optional(),
 });
 export type TerminalHostMeta = z.infer<typeof TerminalHostMeta>;
 export const TerminalFs = z.strictObject({
