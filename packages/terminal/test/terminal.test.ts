@@ -44,7 +44,8 @@ describe("parser", () => {
   });
 
   it("rejects other pipes, bad redirects, overlong lines", () => {
-    expect(() => parseLine("cat x | sort")).toThrow(ParseError);
+    expect(() => parseLine("cat x | rm")).toThrow(ParseError);
+    expect(parseLine("cat x|grep y").filters[0]?.cmd).toBe("grep");
     expect(() => parseLine("cat > /abs")).toThrow(ParseError);
     expect(() => parseLine("cat > ")).toThrow(ParseError);
     expect(() => parseLine("x".repeat(MAX_LINE_LENGTH + 1))).toThrow(ParseError);
@@ -80,6 +81,22 @@ describe("exec commands", () => {
   it("head/tail -n work", () => {
     expect(run("head -n 1 /var/log/jobs.log").output).toBe("2026-10-30 job 1 ok");
     expect(run("tail -n 1 /var/log/jobs.log").output).toBe("2026-11-01 job 3 ok");
+  });
+
+  it("text filters: sort, uniq -c, wc -l, cut, grep -v/-c/-n/-r", () => {
+    expect(run("cat /var/log/jobs.log | wc -l").output).toBe("3");
+    expect(run("cat /var/log/jobs.log | cut -d ' ' -f 4 | sort | uniq -c").output).toBe("      1 failed\n      2 ok");
+    expect(run("grep -v ok /var/log/jobs.log").output).toBe("2026-10-31 job 2 failed");
+    expect(run("grep -c ok /var/log/jobs.log").output).toBe("2");
+    expect(run("grep -n failed /var/log/jobs.log").output).toBe("2:2026-10-31 job 2 failed");
+    expect(run("grep -r failed /var").output).toBe("/var/log/jobs.log:2026-10-31 job 2 failed");
+    expect(() => run("grep failed /var")).toThrow(/is a directory/);
+    expect(run("ls -l /var/log").output).toMatch(/^-r--r--r--\s+\d+\s+jobs\.log$/);
+  });
+
+  it("redirect is relative to the cwd", () => {
+    const r = run("pwd > note.txt", "/home/ines");
+    expect(Object.keys(r.overlayPatch)).toEqual(["home/ines/note.txt"]);
   });
 
   it("grep as command and as pipe", () => {

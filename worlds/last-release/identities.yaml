@@ -1,0 +1,25 @@
+# GIT//FORGE
+- { id: id.halvard-git, service: forge, login: halvard.bright, displayName: "Halvard Bright", person: p.halvard }
+- { id: id.ines-git, service: forge, login: ines.okafor, displayName: "Ines Okafor", person: p.ines }
+- { id: id.dev-git, service: forge, login: dev.malhotra, displayName: "Dev Malhotra", person: p.dev }
+- { id: id.juno-git, service: forge, login: juno.park, displayName: "Juno Park", person: p.juno, deleted: true }
+- { id: id.release-git, service: forge, login: release-bot, displayName: "Corvid Release Signing", org: o.corvid }
+- { id: id.reporter-git, service: forge, login: kai-at-lattice, displayName: "Kai (Lattice Labs)" }
+
+# DEADLETTER
+- { id: id.halvard-mail, service: mail, login: "halvard@corvid.crv", displayName: "Halvard Bright", person: p.halvard }
+- { id: id.ines-mail, service: mail, login: "ines@corvid.crv", displayName: "Ines Okafor", person: p.ines }
+- { id: id.dev-mail, service: mail, login: "dev@corvid.crv", displayName: "Dev Malhotra", person: p.dev }
+- { id: id.juno-mail, service: mail, login: "juno@corvid.crv", displayName: "Juno Park", person: p.juno }
+- { id: id.staff-mail, service: mail, login: "all-staff@corvid.crv", displayName: "Corvid all-staff", org: o.corvid }
+- { id: id.fixpoint-mail, service: mail, login: "counter@fixpoint.crv", displayName: "FixPoint Repairs", org: o.fixpoint }
+- { id: id.northgate-mail, service: mail, login: "partners@northgate.crv", displayName: "Northgate Analytics", org: o.northgate }
+- { id: id.buildbot-mail, service: mail, login: "build-bot@ci.corvid.crv", displayName: "build-bot", org: o.corvid }
+
+# GHOSTBOARD
+- { id: id.halvard-forum, service: forum, login: halvard, displayName: "Halvard Bright (Corvid)", person: p.halvard }
+- { id: id.ines-forum, service: forum, login: ines, displayName: "Ines Okafor (Corvid)", person: p.ines }
+- { id: id.sasha-forum, service: forum, login: sasha, displayName: "sasha_l (moderator)", person: p.sasha }
+- { id: id.release-forum, service: forum, login: release, displayName: "quill releases", org: o.corvid }
+- { id: id.kai-forum, service: forum, login: kai, displayName: "kai (Lattice Labs)" }
+- { id: id.nobody-forum, service: forum, login: "0x00", displayName: "0x00" }

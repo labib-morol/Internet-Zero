@@ -1,15 +1,19 @@
 /**
- * Terminal line parser (§10.5). Pure syntax: argv, pipes (| grep | head | tail),
+ * Terminal line parser (§10.5). Pure syntax: argv, pipes into text filters,
  * and `> overlay-file` redirection. No execution here.
  */
 
 export type Redirection = { path: string } | undefined;
 
+/** Pure text filters allowed after a pipe. None of them touches the fs. */
+export const FILTER_CMDS = ["grep", "head", "tail", "sort", "uniq", "wc", "cut"] as const;
+export type FilterCmd = (typeof FILTER_CMDS)[number];
+
 export type Pipeline = {
   /** First command's argv. */
   argv: string[];
-  /** Trailing filter stages; only grep/head/tail are allowed. */
-  filters: Array<{ cmd: "grep" | "head" | "tail"; argv: string[] }>;
+  /** Trailing filter stages (pure text filters only). */
+  filters: Array<{ cmd: FilterCmd; argv: string[] }>;
   /** `> path` target inside the team overlay (path without leading host). */
   redirect: Redirection;
 };
@@ -46,6 +50,15 @@ export function tokenize(line: string): string[] {
     }
     if (/\s/.test(ch)) {
       if (hasToken || current) tokens.push(current);
+      current = "";
+      hasToken = false;
+      continue;
+    }
+    // Unquoted | and > are operators even without surrounding spaces
+    // ("cat a|grep x", "ls>files.txt").
+    if (ch === "|" || ch === ">") {
+      if (hasToken || current) tokens.push(current);
+      tokens.push(ch);
       current = "";
       hasToken = false;
       continue;
@@ -93,10 +106,10 @@ export function parseLine(raw: string): Pipeline {
   const argv = first;
   const filters = stages.slice(1).map((stage) => {
     const cmd = stage[0];
-    if (cmd !== "grep" && cmd !== "head" && cmd !== "tail") {
-      throw new ParseError("unsupported", `only | grep, | head, | tail are allowed (got | ${cmd ?? "?"})`);
+    if (cmd === undefined || !(FILTER_CMDS as readonly string[]).includes(cmd)) {
+      throw new ParseError("unsupported", `after | only ${FILTER_CMDS.join(", ")} are allowed (got | ${cmd ?? "?"})`);
     }
-    return { cmd: cmd as "grep" | "head" | "tail", argv: stage };
+    return { cmd: cmd as FilterCmd, argv: stage };
   });
   return { argv, filters, redirect };
 }

@@ -14,6 +14,11 @@ export interface ServerConfig {
   logLevel: string;
   port: number;
   host: string;
+  /**
+   * Proxy hops to trust for the client IP (X-Forwarded-For). 0 = none (direct).
+   * Render and most PaaS front the app with one proxy: TRUST_PROXY=1.
+   */
+  trustProxy: number;
 }
 
 /**
@@ -76,5 +81,9 @@ export function resolveConfig(env: NodeJS.ProcessEnv = process.env): ServerConfi
     throw new Error("PORT must be an integer between 1 and 65535");
   }
   const host = env.HOST ?? "0.0.0.0";
-  return { databaseUrl, sessionSecret, publicOrigin, worldsDir, logLevel, port, host };
+  const trustProxy = env.TRUST_PROXY === undefined || env.TRUST_PROXY === "" ? 0 : Number(env.TRUST_PROXY);
+  if (!Number.isInteger(trustProxy) || trustProxy < 0 || trustProxy > 5) {
+    throw new Error("TRUST_PROXY must be an integer from 0 to 5 (number of proxy hops)");
+  }
+  return { databaseUrl, sessionSecret, publicOrigin, worldsDir, logLevel, port, host, trustProxy };
 }

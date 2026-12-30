@@ -68,3 +68,18 @@ without a DECISIONS note).
 | 14 | M1 gate | STATUS ledger, HANDOFF, DECISIONS | §19.1 M1 gate minus NODE_17 stage 1 (blocked on private repo) | recorded in STATUS |
 
 Order: 1 → 2 → 3 → 11 (server views early, parallel with UI) → 4..8 → 9 → 10 → 12 → 13 → 14.
+
+---
+
+# PLAN — December 2026 review and redesign (done on branch `fix/project-thread-m9dyi7`)
+
+| # | Task | Done condition | State |
+| --- | --- | --- | --- |
+| 1 | Full review: engine, server, MCP, web | findings listed with file and severity | done (32 backend findings + UI review) |
+| 2 | Fix leaks, routing, limits, terminal | tests for each fix | done |
+| 3 | Visual redesign with Calm mode | web + ui tests green, motion off under reduced motion | done; axe/Playwright re-run pending |
+| 4 | Gameplay: prompts, hint costs, forum history, terminal collect, mail directory | case file shows the right control per gate kind | done |
+| 5 | Second public case "The Last Release" | compiles; headless playthrough to world-complete | done |
+| 6 | Docs: README, STATUS, DECISIONS D27–D31, threat model, world format | updated | done |
+| 7 | Push + PR | branch on GitHub, PR against main | blocked: Claude GitHub App not installed on the repo |
+| 8 | Public deploy | Render live | waits for owner: account, secrets, OAuth app |

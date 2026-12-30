@@ -1,9 +1,17 @@
 # Contributing a world — example walkthrough
 
 This directory holds the generated JSON Schema reference (see `README.md`).
-The tutorial world under `worlds/tutorial/` is the canonical example: it
-exercises every service (forge, mail, archive, terminal, forum), all three
-gate kinds, reports, hints and the completion marker.
+Two worlds are the canonical examples. `worlds/tutorial/` is the small one:
+forge, mail, forum and terminal, three gates, one report. `worlds/last-release/`
+exercises everything: all five services (forge, forum, archive, mail,
+terminal), all four gate kinds (answer, report, evidenceSet with a
+`contradicts` link, terminal), a two-group report, a false statement backed by
+a forged mail header, a forum post with edit history, a timed `at` reveal, a
+post-gate mail, removable and fixed redactions, and a completion file.
+
+Give each gate a `prompt`: it is the one-line objective the case file shows
+(it must not contain the answer; the compiler checks). `difficulty`, `minutes`
+and `notes` in `world.yaml` feed the public case list.
 
 Quick compile against your changes:
 

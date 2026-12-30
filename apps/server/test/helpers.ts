@@ -48,6 +48,7 @@ export function testConfig(databaseUrl: string, overrides: Partial<ServerConfig>
     logLevel: "silent",
     port: 0,
     host: "127.0.0.1",
+    trustProxy: 0,
     ...overrides,
   };
 }

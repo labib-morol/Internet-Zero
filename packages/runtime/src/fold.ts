@@ -127,20 +127,21 @@ export function replayEvents(bundle: WorldBundle, state: RuntimeState, events: r
         state.score -= event.cost;
         break;
 
+      // A throttled submission (retryAfterSeconds set) is logged but is not an
+      // attempt, so obeying the wait always works.
       case "AnswerRejected":
-        recordAttempt(state.attempts, event.gateId, event.at, event.by);
+        if (event.retryAfterSeconds === undefined) recordAttempt(state.attempts, event.gateId, event.at, event.by);
         break;
 
       case "ReportRejected":
-        recordAttempt(state.attempts, event.reportId, event.at, event.by);
+        if (event.retryAfterSeconds === undefined) recordAttempt(state.attempts, event.reportId, event.at, event.by);
         break;
 
       case "ReportGroupAccepted": {
         const groups = state.reportGroupsAccepted[event.reportId] ?? [];
-        if (!groups.includes(event.groupId)) {
-          groups.push(event.groupId);
-          recordAttempt(state.attempts, event.reportId, event.at, event.by);
-        }
+        // A correct group is not an attempt: it must not eat the budget of
+        // reports with several groups.
+        if (!groups.includes(event.groupId)) groups.push(event.groupId);
         state.reportGroupsAccepted[event.reportId] = groups;
         break;
       }

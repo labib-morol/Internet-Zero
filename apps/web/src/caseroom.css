@@ -1,0 +1,1008 @@
+/* ==========================================================================
+   Case room (2026-12 "crime scene" pass)
+
+   The neon layer made the game read as a website. This layer reframes it as
+   an investigation: the desk is an evidence-room wall under one lamp, the
+   case file is a paper dossier, every window is an evidence folder with a
+   tag and a chain-of-custody line, bagged evidence carries exhibit numbers,
+   and the case board is cork with red string. The fictional internet stays
+   inside the windows as the scene being examined.
+
+   Readability rules kept from the neon pass: main content sits on solid
+   surfaces (dark for scenes, paper for paperwork), text contrast is AA or
+   better on both, and every moving thing stops under Calm mode and
+   prefers-reduced-motion (see fx.css).
+   ========================================================================== */
+
+:root {
+  --iz-paper: #efe5cc;          /* dossier paper */
+  --iz-paper-hi: #fbf6e6;       /* index cards, form fields */
+  --iz-paper-lo: #dccca4;       /* folded edges, rules */
+  --iz-kraft: #c39a5e;          /* folder tabs, evidence bags */
+  --iz-kraft-lo: #9c7642;
+  --iz-paper-ink: #1d1a14;      /* 14:1 on paper */
+  --iz-paper-dim: #463e2f;      /* 8.6:1 on paper */
+  --iz-paper-faint: #5e5442;    /* 6:1 on paper */
+  --iz-tape-yellow: #f3c623;
+  --iz-evidence-red: #b3202c;   /* stamps, seals: 5.9:1 on paper */
+  --iz-stamp-blue: #1f4fa3;
+  --iz-string: #d42b3a;         /* red string on the case board */
+  --iz-lamp: rgba(255, 214, 150, 0.11);
+}
+
+/* --------------------------------------------------------------------------
+   The room: an evidence wall under a single lamp
+   -------------------------------------------------------------------------- */
+
+.iz-desktop {
+  background:
+    radial-gradient(1100px 620px at 50% -12%, var(--iz-lamp), transparent 65%),
+    radial-gradient(1400px 900px at 50% 120%, rgba(0, 0, 0, 0.7), transparent 60%),
+    radial-gradient(circle at 20% 30%, rgba(120, 84, 46, 0.10) 0 1.2px, transparent 1.6px) 0 0 / 9px 9px,
+    radial-gradient(circle at 70% 60%, rgba(90, 62, 34, 0.12) 0 1px, transparent 1.4px) 3px 5px / 13px 13px,
+    linear-gradient(180deg, #17120c, #0f0c08 70%, #0a0806);
+}
+
+/* Faint marks of old pins and tape on the wall */
+.iz-desktop__windows::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, rgba(212, 43, 58, 0.18) 0 3px, transparent 4px) 12% 18% / 100% 100% no-repeat,
+    radial-gradient(circle, rgba(212, 43, 58, 0.14) 0 3px, transparent 4px) 84% 72% / 100% 100% no-repeat,
+    linear-gradient(8deg, transparent 49.6%, rgba(212, 43, 58, 0.10) 49.6% 50.1%, transparent 50.1%) 0 0 / 100% 100% no-repeat;
+}
+
+.iz-desktop__empty-title { color: var(--iz-paper); }
+
+/* --------------------------------------------------------------------------
+   Menu bar: unit badge, case number, scene tape
+   -------------------------------------------------------------------------- */
+
+.iz-menubar {
+  position: relative;
+  flex-wrap: wrap;
+  row-gap: 0;
+  height: auto;
+  min-height: 38px;
+  padding: 6px 14px 0;
+  background: linear-gradient(180deg, #120e09, #0c0906);
+  border-bottom: none;
+}
+.iz-menubar__unit {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 1px 6px;
+  border: 1px solid var(--iz-kraft-lo);
+  border-radius: 2px;
+  font-family: var(--iz-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--iz-kraft);
+  vertical-align: 2px;
+}
+.iz-menubar__world {
+  font-family: var(--iz-font-type);
+  color: var(--iz-paper);
+  background: rgba(195, 154, 94, 0.12);
+  border-color: var(--iz-kraft-lo);
+}
+.iz-menubar__caseno {
+  margin-right: 8px;
+  font-family: var(--iz-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #ff8a8f;
+}
+
+.iz-tape {
+  flex: 0 0 100%;
+  order: 99;
+  height: 20px;
+  margin: 6px -14px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--iz-tape-yellow);
+  border-top: 2px solid #111;
+  border-bottom: 2px solid #111;
+  color: #111;
+  font-family: var(--iz-font-sans);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.24em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+.iz-tape__text { display: inline-block; padding-left: 24px; }
+.iz-fx-live .iz-tape__text { animation: iz-tape-crawl 90s linear infinite; }
+@keyframes iz-tape-crawl { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* --------------------------------------------------------------------------
+   Windows: evidence folders with a tag and a chain-of-custody line
+   -------------------------------------------------------------------------- */
+
+.iz-window {
+  border: 1px solid var(--iz-kraft-lo);
+  border-radius: 3px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7), 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+.iz-window--focused {
+  border-color: #e0b25c;
+  box-shadow:
+    0 26px 64px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(224, 178, 92, 0.35),
+    0 0 40px rgba(255, 200, 120, 0.10);
+}
+
+.iz-window__head {
+  height: 36px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.025) 0 2px, transparent 2px 5px),
+    var(--iz-kraft);
+  border-bottom: 2px solid var(--iz-kraft-lo);
+}
+.iz-window--focused .iz-window__head {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.025) 0 2px, transparent 2px 5px),
+    #d2a968;
+}
+.iz-window__head::after {
+  /* the red evidence seal along the folder edge */
+  height: 3px;
+  bottom: -2px;
+  background: repeating-linear-gradient(90deg, var(--iz-evidence-red) 0 26px, #7d1119 26px 28px);
+  opacity: 0.85;
+}
+.iz-window--focused .iz-window__head::after { opacity: 1; }
+
+.iz-window__title,
+.iz-window--focused .iz-window__title {
+  font-family: var(--iz-font-type);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--iz-paper-ink);
+}
+.iz-window__title::before { display: none; }
+
+.iz-window__tag {
+  flex: none;
+  padding: 1px 7px;
+  border: 1.5px solid var(--iz-evidence-red);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+  color: var(--iz-evidence-red);
+  font-family: var(--iz-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  transform: rotate(-2deg);
+}
+
+.iz-window__btn { color: #3a2f1f; }
+.iz-window__btn:hover { background: rgba(0, 0, 0, 0.12); color: #000; border-color: rgba(0, 0, 0, 0.25); }
+.iz-window__btn:last-child:hover { color: #fff; background: var(--iz-evidence-red); border-color: #7d1119; }
+
+.iz-window__custody {
+  flex: none;
+  padding: 4px 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--iz-paper-lo);
+  border-top: 1px solid var(--iz-kraft-lo);
+  color: var(--iz-paper-dim);
+  font-family: var(--iz-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+}
+.iz-window__custody::before {
+  content: "CHAIN OF CUSTODY  ▸  ";
+  color: var(--iz-evidence-red);
+  font-weight: 600;
+}
+
+.iz-window__resize { background: linear-gradient(135deg, transparent 50%, var(--iz-kraft-lo) 50%); }
+
+/* --------------------------------------------------------------------------
+   The scene viewer (in-game browser)
+   -------------------------------------------------------------------------- */
+
+.iz-address__label {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--iz-tape-yellow);
+  color: #111;
+  font-family: var(--iz-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+/* Bag as evidence: a manila tag with a red exhibit number once bagged */
+.iz-collect {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.iz-collectbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 10px;
+  border: 1px solid var(--iz-kraft-lo);
+  border-radius: 3px 3px 3px 12px;
+  background: var(--iz-paper);
+  color: var(--iz-paper-ink);
+  font-family: var(--iz-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.iz-collectbtn:hover { background: var(--iz-paper-hi); }
+.iz-collectbtn:focus-visible { outline: 2px solid var(--iz-tape-yellow); outline-offset: 2px; }
+.iz-collect__tag {
+  padding: 1px 6px;
+  border: 1.5px solid #ff8a8f;
+  border-radius: 2px;
+  color: #ff8a8f;
+  font-family: var(--iz-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  transform: rotate(-3deg);
+}
+
+/* --------------------------------------------------------------------------
+   Stamps
+   -------------------------------------------------------------------------- */
+
+.iz-stamp {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--iz-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  opacity: 0.9;
+  mix-blend-mode: multiply;
+}
+.iz-stamp--red { color: var(--iz-evidence-red); }
+.iz-stamp--blue { color: var(--iz-stamp-blue); }
+.iz-stamp--black { color: var(--iz-paper-ink); }
+
+/* --------------------------------------------------------------------------
+   The case file: a paper dossier, the main frame of the investigation
+   -------------------------------------------------------------------------- */
+
+.iz-casefile {
+  /* Paper palette inside the dossier: the shared tokens point at ink-on-paper. */
+  --iz-ink: var(--iz-paper-ink);
+  --iz-dim: var(--iz-paper-dim);
+  --iz-faint: var(--iz-paper-faint);
+  --iz-line: #cdbd93;
+  --iz-line2: #a8946a;
+  --iz-bg0: var(--iz-paper-hi);
+  --iz-bg1: var(--iz-paper);
+  --iz-bg2: var(--iz-paper);
+  --iz-bg3: var(--iz-paper-lo);
+  --iz-bg4: #cdbb90;
+  --iz-ok: #1c6b37;
+  --iz-bad: #a3161f;
+  --iz-warn: #8a5a00;
+  --iz-accent: var(--iz-paper-ink);
+  --iz-accent-strong: var(--iz-evidence-red);
+  --iz-accent-ink: var(--iz-paper);
+  --iz-accent-dim: var(--iz-kraft-lo);
+  --iz-glow: transparent;
+  --iz-glow-soft: transparent;
+  --iz-focus-ring: 2px solid var(--iz-evidence-red);
+
+  width: 380px;
+  color: var(--iz-paper-ink);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.08), transparent 18px),
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(31, 79, 163, 0.07) 27px 28px),
+    var(--iz-paper);
+  border-left: 12px solid var(--iz-kraft);
+  box-shadow: -18px 0 40px rgba(0, 0, 0, 0.55), inset 1px 0 0 var(--iz-kraft-lo);
+}
+.iz-casefile__head {
+  position: relative;
+  background: transparent;
+  border-bottom: 2px solid var(--iz-paper-ink);
+}
+.iz-casefile__head .iz-stamp {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  transform: rotate(8deg);
+}
+.iz-casefile__caseno {
+  margin: 0 0 2px;
+  font-family: var(--iz-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--iz-evidence-red);
+}
+.iz-casefile__title {
+  font-family: var(--iz-font-type);
+  font-size: 26px;
+  letter-spacing: 0.08em;
+  color: var(--iz-paper-ink);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.iz-casefile__world { font-family: var(--iz-font-type); font-size: 17px; color: var(--iz-paper-ink); }
+.iz-casefile__opened { margin: 4px 0 0; font-family: var(--iz-font-mono); font-size: 11px; color: var(--iz-paper-faint); }
+.iz-casefile__label {
+  font-family: var(--iz-font-mono);
+  color: var(--iz-paper-dim);
+  letter-spacing: 0.14em;
+}
+.iz-casefile__score { color: var(--iz-paper-ink); text-shadow: none; font-family: var(--iz-font-type); }
+.iz-casefile__score--dim { color: var(--iz-paper-dim); }
+.iz-casefile__section { border-bottom: 1px dashed var(--iz-line2); }
+.iz-casefile__solved-title { font-family: var(--iz-font-type); }
+.iz-casefile__filed { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; font-size: 12px; color: var(--iz-ok); }
+.iz-casefile .iz-input { background: var(--iz-paper-hi); color: var(--iz-paper-ink); border-color: var(--iz-line2); }
+.iz-casefile .iz-btn { background: var(--iz-paper-hi); color: var(--iz-paper-ink); border-color: var(--iz-line2); box-shadow: none; }
+.iz-casefile .iz-btn--primary { background: var(--iz-paper-ink); color: var(--iz-paper); border-color: var(--iz-paper-ink); }
+.iz-casefile .iz-btn--quiet { background: transparent; }
+
+/* Open questions are index cards clipped into the file */
+.iz-casefile .iz-gatecard {
+  position: relative;
+  background:
+    linear-gradient(90deg, transparent 22px, rgba(179, 32, 44, 0.35) 22px 23px, transparent 23px),
+    repeating-linear-gradient(180deg, var(--iz-paper-hi) 0 21px, rgba(31, 79, 163, 0.16) 21px 22px);
+  border: 1px solid var(--iz-line2);
+  border-radius: 2px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+  padding-left: 32px;
+  color: var(--iz-paper-ink);
+}
+.iz-casefile .iz-gatecard::before {
+  /* paper clip */
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 30px;
+  width: 12px;
+  height: 26px;
+  border: 2px solid #7d7d7d;
+  border-radius: 6px;
+  background: transparent;
+}
+.iz-casefile .iz-gatecard__title { font-family: var(--iz-font-type); font-size: 15px; color: var(--iz-paper-ink); }
+.iz-casefile .iz-gatecard__prompt { color: var(--iz-paper-ink); }
+
+/* Evidence locker: numbered exhibit tags */
+.iz-locker { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.iz-locker__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: baseline;
+  padding: 6px 8px;
+  background: var(--iz-paper-hi);
+  border: 1px solid var(--iz-line);
+  border-radius: 2px;
+}
+.iz-locker__tag {
+  grid-row: span 2;
+  align-self: start;
+  padding: 2px 6px;
+  background: var(--iz-tape-yellow);
+  color: #111;
+  font-family: var(--iz-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  border-radius: 2px;
+}
+.iz-locker__what { font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
+.iz-locker__where { font-family: var(--iz-font-mono); font-size: 10.5px; color: var(--iz-paper-faint); overflow-wrap: anywhere; }
+
+/* --------------------------------------------------------------------------
+   Case board: cork, pins and red string
+   -------------------------------------------------------------------------- */
+
+.iz-bd {
+  background:
+    radial-gradient(circle at 30% 40%, rgba(0, 0, 0, 0.18) 0 1px, transparent 1.5px) 0 0 / 7px 7px,
+    radial-gradient(circle at 60% 70%, rgba(255, 220, 170, 0.06) 0 1px, transparent 1.5px) 2px 3px / 11px 11px,
+    #7a5733;
+}
+.iz-bd .react-flow__pane { background: transparent; }
+.iz-bd__doc,
+.iz-bd__note {
+  position: relative;
+  --iz-ink: var(--iz-paper-ink);
+  --iz-dim: var(--iz-paper-dim);
+  --iz-faint: var(--iz-paper-faint);
+  color: var(--iz-paper-ink);
+  border-radius: 1px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+}
+.iz-bd__doc { background: var(--iz-paper-hi); border: 1px solid #cdbd93; transform: rotate(-0.8deg); }
+.iz-bd__note { background: #f6e27a; border: 1px solid #d9c25a; transform: rotate(1.2deg); }
+.iz-bd__pin {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 13px;
+  height: 13px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff8a8f, var(--iz-string) 55%, #6e0f17);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.5);
+}
+.iz-bd__doc .iz-chip,
+.iz-bd__note .iz-chip { background: var(--iz-paper); color: var(--iz-paper-dim); border-color: #cdbd93; }
+.iz-bd__node-kind { color: var(--iz-evidence-red); font-family: var(--iz-font-mono); letter-spacing: 0.12em; }
+.iz-bd__node-title { font-family: var(--iz-font-type); color: var(--iz-paper-ink); }
+
+/* --------------------------------------------------------------------------
+   Breach overlay becomes a rubber stamp on the case file
+   -------------------------------------------------------------------------- */
+
+.iz-breach { background: radial-gradient(circle at 50% 45%, rgba(255, 214, 150, 0.10), transparent 60%); }
+.iz-breach__panel {
+  background: var(--iz-paper);
+  border: 4px double var(--iz-stamp-blue);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  transform: rotate(-3deg);
+}
+.iz-breach__kicker { color: var(--iz-stamp-blue); }
+.iz-breach__title { color: var(--iz-stamp-blue); font-family: var(--iz-font-mono); font-weight: 600; letter-spacing: 0.12em; }
+.iz-breach__sub { color: var(--iz-paper-dim); }
+.iz-breach--denied .iz-breach__panel { border-color: var(--iz-evidence-red); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.iz-breach--denied .iz-breach__kicker,
+.iz-breach--denied .iz-breach__title { color: var(--iz-evidence-red); }
+
+/* --------------------------------------------------------------------------
+   Dock: the field kit tray
+   -------------------------------------------------------------------------- */
+
+.iz-dock-wrap { background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55)); }
+.iz-dock {
+  background: linear-gradient(180deg, #2a2015, #1a140d);
+  border: 1px solid var(--iz-kraft-lo);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 220, 170, 0.12);
+}
+
+/* --------------------------------------------------------------------------
+   Landing: the case-opening ritual
+   -------------------------------------------------------------------------- */
+
+.iz-landing {
+  background:
+    radial-gradient(1200px 700px at 50% -10%, var(--iz-lamp), transparent 65%),
+    radial-gradient(circle at 20% 30%, rgba(120, 84, 46, 0.10) 0 1.2px, transparent 1.6px) 0 0 / 9px 9px,
+    linear-gradient(180deg, #17120c, #0b0906);
+}
+.iz-landing > .iz-tape { margin: 0; }
+.iz-landing__tagline { color: var(--iz-kraft); font-family: var(--iz-font-mono); letter-spacing: 0.14em; text-transform: uppercase; font-size: 11px; }
+.iz-landing__kicker { color: var(--iz-tape-yellow); }
+
+.iz-landing__filecard {
+  position: relative;
+  color: var(--iz-paper-ink);
+}
+.iz-landing__filetab {
+  background: var(--iz-kraft);
+  color: var(--iz-paper-ink);
+  font-family: var(--iz-font-mono);
+  border-color: var(--iz-kraft-lo);
+}
+.iz-landing__filebody {
+  --iz-ink: var(--iz-paper-ink);
+  --iz-dim: var(--iz-paper-dim);
+  --iz-faint: var(--iz-paper-faint);
+  position: relative;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(31, 79, 163, 0.07) 27px 28px),
+    var(--iz-paper);
+  border: 1px solid var(--iz-kraft-lo);
+  border-top: 10px solid var(--iz-kraft);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+  color: var(--iz-paper-ink);
+}
+.iz-landing__stamps { position: absolute; top: 18px; right: 18px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.iz-landing__stamps .iz-stamp:last-child { transform: rotate(3deg); }
+.iz-landing__formlabel {
+  margin: 0 0 2px;
+  font-family: var(--iz-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--iz-evidence-red);
+}
+.iz-landing__case-title { font-family: var(--iz-font-type); color: var(--iz-paper-ink); }
+.iz-landing__worldnote,
+.iz-landing__facts dd { color: var(--iz-paper-ink); }
+.iz-landing__facts dt { color: var(--iz-paper-dim); font-family: var(--iz-font-mono); }
+.iz-landing__note { color: var(--iz-paper-dim); }
+.iz-landing__resume label { color: var(--iz-paper-dim); }
+.iz-landing__filebody .iz-input { background: var(--iz-paper-hi); color: var(--iz-paper-ink); border-color: #a8946a; }
+.iz-landing__filebody .iz-btn { background: var(--iz-paper-hi); color: var(--iz-paper-ink); border-color: #a8946a; box-shadow: none; }
+
+.iz-landing__seal {
+  position: relative;
+  margin-top: 18px;
+  padding: 26px 16px 14px;
+  border: 1px dashed #a8946a;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.iz-landing__seal-strip {
+  position: absolute;
+  top: 6px;
+  left: -10px;
+  right: -10px;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 1px 0;
+  background: var(--iz-evidence-red);
+  color: #fff4f4;
+  font-family: var(--iz-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-align: center;
+  transform: rotate(-1deg);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+.iz-landing__filebody .iz-landing__cta {
+  background: var(--iz-evidence-red);
+  border-color: #7d1119;
+  color: #fff;
+  font-family: var(--iz-font-mono);
+  letter-spacing: 0.08em;
+  box-shadow: 0 3px 0 #5a0c12;
+}
+.iz-landing__filebody .iz-landing__cta:hover { background: #c8283a; }
+
+.iz-landing__cases {
+  padding: 22px;
+  border: 1px solid #4b351d;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(0, 0, 0, 0.18) 0 1px, transparent 1.5px) 0 0 / 7px 7px,
+    #6e4e2d;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.5);
+}
+.iz-landing__cases-title { color: var(--iz-paper); font-family: var(--iz-font-type); }
+.iz-casecard {
+  --iz-ink: var(--iz-paper-ink);
+  --iz-dim: var(--iz-paper-dim);
+  --iz-faint: var(--iz-paper-faint);
+  position: relative;
+  background: var(--iz-paper);
+  color: var(--iz-paper-ink);
+  border: 1px solid #a8946a;
+  border-top: 8px solid var(--iz-kraft);
+  border-radius: 2px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+  transform: rotate(-0.6deg);
+}
+.iz-casecard:nth-child(even) { transform: rotate(0.8deg); }
+.iz-casecard > .iz-stamp { position: absolute; top: 14px; right: 12px; transform: rotate(7deg); }
+.iz-casecard__pin {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff8a8f, var(--iz-string) 55%, #6e0f17);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.5);
+}
+.iz-casecard__title { font-family: var(--iz-font-type); color: var(--iz-paper-ink); background: none; -webkit-text-fill-color: currentColor; }
+.iz-casecard__summary,
+.iz-casecard__notes { color: var(--iz-paper-ink); }
+.iz-casecard__meta { color: var(--iz-paper-dim); }
+.iz-casecard .iz-btn { background: var(--iz-paper-ink); color: var(--iz-paper); border-color: var(--iz-paper-ink); box-shadow: none; }
+
+/* --------------------------------------------------------------------------
+   Calm mode: paper stays, motion and tilt go
+   -------------------------------------------------------------------------- */
+
+html[data-fx="calm"] .iz-tape__text { animation: none !important; }
+html[data-fx="calm"] .iz-casecard,
+html[data-fx="calm"] .iz-bd__doc,
+html[data-fx="calm"] .iz-bd__note,
+html[data-fx="calm"] .iz-breach__panel { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .iz-tape__text { animation: none !important; }
+}
+
+/* ==========================================================================
+   Less text, more motion (2026-12 third pass)
+   Static layout first; every animation is in the motion block at the end and
+   only runs when the user has not asked for reduced motion or Calm mode.
+   ========================================================================== */
+
+/* Dock: icons only, the name appears as a tag on hover or focus */
+.iz-dock__btn { position: relative; }
+.iz-dock__label {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 4px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  background: var(--iz-tape-yellow);
+  color: #111;
+  font-family: var(--iz-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out, translate 120ms ease-out;
+}
+.iz-dock__btn:hover .iz-dock__label,
+.iz-dock__btn:focus-visible .iz-dock__label { opacity: 1; translate: -50% 0; }
+
+/* Icon chips in the case file */
+.iz-casefile .iz-gatecard__how {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 0;
+  padding: 1px 7px;
+  border: 1px solid var(--iz-line2);
+  border-radius: 999px;
+  font-family: var(--iz-font-mono);
+  font-size: 11px;
+  color: var(--iz-paper-dim);
+}
+.iz-hintbtn { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; font-size: 11.5px; font-family: var(--iz-font-mono); }
+.iz-casefile .iz-gatecard__cost { font-family: var(--iz-font-mono); color: var(--iz-evidence-red); font-size: 11.5px; }
+.iz-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 28px; padding: 0; }
+
+/* Landing: the loop as four icons */
+.iz-landing__loop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.iz-landing__loop li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--iz-kraft-lo);
+  border-radius: 3px;
+  background: rgba(195, 154, 94, 0.08);
+  color: var(--iz-paper);
+  font-family: var(--iz-font-type);
+  font-size: 15px;
+}
+.iz-landing__loop svg { color: var(--iz-tape-yellow); }
+
+/* --------------------------------------------------------------------------
+   Briefing (first run, replayable)
+   -------------------------------------------------------------------------- */
+
+.iz-brief {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 214, 150, 0.08), rgba(0, 0, 0, 0.78) 60%);
+}
+.iz-brief__card {
+  --iz-ink: var(--iz-paper-ink);
+  --iz-dim: var(--iz-paper-dim);
+  --iz-faint: var(--iz-paper-faint);
+  --iz-bg3: var(--iz-paper-lo);
+  --iz-line2: #a8946a;
+  --iz-accent: var(--iz-paper-ink);
+  --iz-accent-ink: var(--iz-paper);
+  width: min(440px, 100%);
+  padding: 18px 22px 16px;
+  color: var(--iz-paper-ink);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(31, 79, 163, 0.07) 27px 28px),
+    var(--iz-paper);
+  border-top: 10px solid var(--iz-kraft);
+  border-radius: 2px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
+.iz-brief__kicker { margin: 0; font-family: var(--iz-font-mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--iz-evidence-red); }
+.iz-brief__stage {
+  margin: 10px 0 8px;
+  border-radius: 3px;
+  background: #15110c;
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+}
+.iz-brief__art { display: block; width: 100%; height: auto; }
+.iz-brief__title { margin: 6px 0 2px; font-family: var(--iz-font-type); font-size: 26px; font-weight: 400; }
+.iz-brief__line { margin: 0; font-size: 15px; line-height: 1.45; }
+.iz-brief__keys { display: inline-block; margin: 8px 0 0; padding: 1px 8px; border: 1px solid #a8946a; border-radius: 2px; font-family: var(--iz-font-mono); font-size: 12px; }
+.iz-brief__dots { display: flex; gap: 6px; margin: 14px 0 10px; }
+.iz-brief__dots span { width: 8px; height: 8px; border-radius: 50%; background: #cdbd93; }
+.iz-brief__dots span.is-on { background: var(--iz-evidence-red); }
+.iz-brief__row { display: flex; align-items: center; gap: 8px; }
+.iz-brief .iz-btn { background: var(--iz-paper-hi); color: var(--iz-paper-ink); border-color: #a8946a; box-shadow: none; }
+.iz-brief .iz-btn--primary { background: var(--iz-evidence-red); color: #fff; border-color: #7d1119; }
+.iz-brief .iz-btn--quiet { background: transparent; }
+
+/* Briefing artwork palette */
+.iz-brief__art .b-folder-back { fill: #9c7642; }
+.iz-brief__art .b-folder-tab { fill: #9c7642; }
+.iz-brief__art .b-folder-front { fill: var(--iz-kraft); }
+.iz-brief__art .b-stamp-text { fill: none; stroke: var(--iz-evidence-red); stroke-width: 0.6; font: 600 16px var(--iz-font-mono); letter-spacing: 3px; }
+.iz-brief__art .b-seal-l { fill: var(--iz-evidence-red); }
+.iz-brief__art .b-window { fill: #1d2230; stroke: #c39a5e; }
+.iz-brief__art .b-window-head { fill: var(--iz-kraft); }
+.iz-brief__art .b-lines { stroke: #8a95ab; stroke-width: 3; stroke-linecap: round; }
+.iz-brief__art .b-highlight { fill: rgba(243, 198, 35, 0.35); }
+.iz-brief__art .b-lens-glass { fill: rgba(255, 255, 255, 0.08); stroke: #f3c623; stroke-width: 3; }
+.iz-brief__art .b-lens-handle { stroke: #f3c623; stroke-width: 5; stroke-linecap: round; }
+.iz-brief__art .b-paper { fill: var(--iz-paper-hi); stroke: #cdbd93; }
+.iz-brief__art--bag .b-lines,
+.iz-brief__art--file .b-lines,
+.iz-brief__art--board .b-paper + .b-lines { stroke: #b8a983; }
+.iz-brief__art .b-bagbody { fill: rgba(230, 236, 245, 0.18); stroke: #c9d3e3; stroke-width: 1.5; }
+.iz-brief__art .b-bagzip { stroke: var(--iz-evidence-red); stroke-width: 4; }
+.iz-brief__art .b-tag-rect { fill: var(--iz-tape-yellow); }
+.iz-brief__art .b-tag-text { fill: #111; font: 600 10px var(--iz-font-mono); letter-spacing: 1px; }
+.iz-brief__art .b-cork { fill: #7a5733; }
+.iz-brief__art .b-note { fill: #f6e27a; }
+.iz-brief__art .b-pin { fill: var(--iz-string); }
+.iz-brief__art .b-string { fill: none; stroke: var(--iz-string); stroke-width: 2.5; }
+.iz-brief__art .b-stamp-rect { fill: none; stroke: var(--iz-stamp-blue); stroke-width: 3; }
+.iz-brief__art .b-stamp-big { fill: var(--iz-stamp-blue); font: 700 18px var(--iz-font-mono); letter-spacing: 4px; }
+/* Still frames (Calm mode, reduced motion): the finished picture */
+.iz-brief__art .b-lens { transform: translate(120px, 82px); }
+
+/* --------------------------------------------------------------------------
+   Field notes
+   -------------------------------------------------------------------------- */
+
+.iz-fieldnotes {
+  position: absolute;
+  left: 18px;
+  bottom: 86px;
+  z-index: 700;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: min(360px, calc(100vw - 36px));
+}
+.iz-fieldnote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 10px;
+  background: var(--iz-paper);
+  color: var(--iz-paper-ink);
+  border-left: 6px solid var(--iz-tape-yellow);
+  border-radius: 2px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.6);
+  font-size: 13.5px;
+}
+.iz-fieldnote__icon { flex: none; color: var(--iz-evidence-red); }
+.iz-fieldnote__body strong { font-family: var(--iz-font-type); font-weight: 400; font-size: 15px; margin-right: 4px; }
+.iz-fieldnote__x { flex: none; width: 26px; height: 26px; border: none; background: transparent; color: var(--iz-paper-dim); font-size: 18px; cursor: pointer; }
+.iz-fieldnote__x:hover { color: var(--iz-paper-ink); }
+
+/* ==========================================================================
+   Motion. Everything below runs only when the system allows motion and the
+   player has not chosen Calm mode.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Ambient room: a lamp that breathes and dust drifting through its light */
+  html:not([data-fx="calm"]) .iz-desktop__windows::after,
+  html:not([data-fx="calm"]) .iz-landing::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle, rgba(255, 230, 190, 0.22) 0 1px, transparent 1.5px) 0 0 / 120px 90px,
+      radial-gradient(circle, rgba(255, 230, 190, 0.14) 0 1px, transparent 1.5px) 40px 30px / 170px 130px,
+      radial-gradient(800px 500px at 50% -5%, rgba(255, 214, 150, 0.07), transparent 70%);
+    animation: iz-dust 70s linear infinite, iz-lamp 9s ease-in-out infinite;
+  }
+  html:not([data-fx="calm"]) .iz-landing::after { position: fixed; }
+  @keyframes iz-dust {
+    from { background-position: 0 0, 40px 30px, 0 0; }
+    to { background-position: 120px -360px, 210px -490px, 0 0; }
+  }
+  @keyframes iz-lamp {
+    0%, 100% { opacity: 1; }
+    46% { opacity: 0.86; }
+    48% { opacity: 0.55; }
+    49% { opacity: 0.92; }
+    70% { opacity: 0.8; }
+  }
+
+  /* Folders slide onto the desk */
+  html:not([data-fx="calm"]) .iz-window:not(.iz-window--compact) { animation: iz-folder-in 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  @keyframes iz-folder-in {
+    from { opacity: 0; translate: 0 18px; rotate: -1.5deg; }
+    to { opacity: 1; translate: 0 0; rotate: 0deg; }
+  }
+
+  /* Stamps land */
+  html:not([data-fx="calm"]) .iz-stamp,
+  html:not([data-fx="calm"]) .iz-collect__tag,
+  html:not([data-fx="calm"]) .iz-locker__tag { animation: iz-stamp-land 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  @keyframes iz-stamp-land {
+    0% { scale: 2.2; opacity: 0; }
+    60% { scale: 0.92; opacity: 1; }
+    100% { scale: 1; opacity: 0.92; }
+  }
+
+  /* Bagging: the bag shakes, the seal flashes red */
+  html:not([data-fx="calm"]) .iz-collect.is-bagging .iz-collectbtn__bag { animation: iz-bag-zip 0.7s ease-out; }
+  html:not([data-fx="calm"]) .iz-collect.is-bagging .iz-collectbtn { animation: iz-bag-flash 0.7s ease-out; }
+  @keyframes iz-bag-zip {
+    0% { rotate: 0deg; scale: 1; }
+    20% { rotate: -14deg; scale: 1.25; }
+    45% { rotate: 10deg; }
+    70% { rotate: -4deg; scale: 1.1; }
+    100% { rotate: 0deg; scale: 1; }
+  }
+  @keyframes iz-bag-flash {
+    0% { box-shadow: 0 0 0 0 rgba(179, 32, 44, 0.7); }
+    100% { box-shadow: 0 0 0 14px rgba(179, 32, 44, 0); }
+  }
+
+  /* Exhibits and question cards file into the dossier */
+  html:not([data-fx="calm"]) .iz-locker__item,
+  html:not([data-fx="calm"]) .iz-casefile .iz-gatecard { animation: iz-card-in 0.45s ease-out both; }
+  html:not([data-fx="calm"]) .iz-locker__item:nth-child(2) { animation-delay: 60ms; }
+  html:not([data-fx="calm"]) .iz-locker__item:nth-child(3) { animation-delay: 120ms; }
+  html:not([data-fx="calm"]) .iz-locker__item:nth-child(n + 4) { animation-delay: 180ms; }
+  @keyframes iz-card-in {
+    from { opacity: 0; translate: 24px 0; rotate: 2deg; }
+    to { opacity: 1; translate: 0 0; rotate: 0deg; }
+  }
+
+  /* Case board: pins drop in, red string draws itself between them */
+  html:not([data-fx="calm"]) .iz-bd__pin { animation: iz-pin-drop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  @keyframes iz-pin-drop {
+    from { translate: 0 -18px; scale: 1.6; opacity: 0; }
+    to { translate: 0 0; scale: 1; opacity: 1; }
+  }
+  html:not([data-fx="calm"]) .iz-bd .react-flow__edge-path {
+    stroke-dasharray: 2400;
+    animation: iz-string-draw 1.4s ease-out both;
+  }
+  @keyframes iz-string-draw {
+    from { stroke-dashoffset: 2400; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Gate opens / report filed: the stamp slams onto the file */
+  html:not([data-fx="calm"]) .iz-breach__panel { animation: iz-slam 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+  @keyframes iz-slam {
+    0% { scale: 2.4; opacity: 0; }
+    55% { scale: 0.94; opacity: 1; }
+    100% { scale: 1; }
+  }
+
+  /* Landing: tearing the evidence seal */
+  html:not([data-fx="calm"]) .iz-landing__seal.is-breaking .iz-landing__seal-strip { animation: iz-seal-tear 0.65s ease-in forwards; }
+  html:not([data-fx="calm"]) .iz-landing__seal.is-breaking { animation: iz-seal-shake 0.3s ease-out; }
+  @keyframes iz-seal-tear {
+    0% { rotate: -1deg; translate: 0 0; opacity: 1; }
+    30% { rotate: -6deg; translate: -10px -4px; }
+    100% { rotate: 18deg; translate: 60px 120px; opacity: 0; }
+  }
+  @keyframes iz-seal-shake {
+    0%, 100% { translate: 0 0; }
+    25% { translate: -3px 0; }
+    75% { translate: 3px 0; }
+  }
+  html:not([data-fx="calm"]) .iz-landing__loop li { animation: iz-card-in 0.5s ease-out both; }
+  html:not([data-fx="calm"]) .iz-landing__loop li:nth-child(2) { animation-delay: 0.15s; }
+  html:not([data-fx="calm"]) .iz-landing__loop li:nth-child(3) { animation-delay: 0.3s; }
+  html:not([data-fx="calm"]) .iz-landing__loop li:nth-child(4) { animation-delay: 0.45s; }
+
+  /* Field notes slide in from the desk edge */
+  html:not([data-fx="calm"]) .iz-fieldnote { animation: iz-note-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  @keyframes iz-note-in {
+    from { opacity: 0; translate: -40px 0; }
+    to { opacity: 1; translate: 0 0; }
+  }
+
+  /* Dock: tools lift when you reach for them */
+  html:not([data-fx="calm"]) .iz-dock__btn svg { transition: translate 140ms ease-out; }
+  html:not([data-fx="calm"]) .iz-dock__btn:hover svg { translate: 0 -3px; }
+
+  /* Briefing card and its little scenes (each loops) */
+  html:not([data-fx="calm"]) .iz-brief__card { animation: iz-folder-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  html:not([data-fx="calm"]) .iz-brief__art--case .b-seal { animation: iz-b-seal 3s ease-in infinite; transform-origin: 110px 86px; }
+  html:not([data-fx="calm"]) .iz-brief__art--case .b-folder-flap { animation: iz-b-flap 3s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
+  @keyframes iz-b-seal {
+    0%, 25% { transform: none; opacity: 1; }
+    45% { transform: translate(-8px, -2px) rotate(-6deg); }
+    70%, 100% { transform: translate(40px, 70px) rotate(25deg); opacity: 0; }
+  }
+  @keyframes iz-b-flap {
+    0%, 45% { transform: none; }
+    75%, 90% { transform: translateY(-14px) skewX(-6deg); }
+    100% { transform: none; }
+  }
+  html:not([data-fx="calm"]) .iz-brief__art--scene .b-lens { animation: iz-b-lens 4s ease-in-out infinite; }
+  html:not([data-fx="calm"]) .iz-brief__art--scene .b-highlight { animation: iz-b-hl 4s ease-in-out infinite; transform-box: fill-box; transform-origin: 0 50%; }
+  @keyframes iz-b-lens {
+    0% { transform: translate(60px, 56px); }
+    35% { transform: translate(150px, 66px); }
+    55%, 80% { transform: translate(90px, 84px); }
+    100% { transform: translate(60px, 56px); }
+  }
+  @keyframes iz-b-hl {
+    0%, 50% { transform: scaleX(0); }
+    70%, 90% { transform: scaleX(1); }
+    100% { transform: scaleX(0); }
+  }
+  html:not([data-fx="calm"]) .iz-brief__art--bag .b-page { animation: iz-b-drop 3s ease-in infinite; }
+  html:not([data-fx="calm"]) .iz-brief__art--bag .b-tag { animation: iz-b-tag 3s ease-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+  html:not([data-fx="calm"]) .iz-brief__art--bag .b-bagzip { animation: iz-b-zip 3s ease-out infinite; }
+  @keyframes iz-b-drop {
+    0% { transform: translateY(-50px); opacity: 0; }
+    15% { opacity: 1; }
+    45%, 100% { transform: translateY(68px); opacity: 1; }
+  }
+  @keyframes iz-b-zip {
+    0%, 45% { stroke: #c9d3e3; }
+    55%, 100% { stroke: #b3202c; }
+  }
+  @keyframes iz-b-tag {
+    0%, 55% { transform: scale(0) rotate(-20deg); }
+    70% { transform: scale(1.25) rotate(-6deg); }
+    80%, 100% { transform: scale(1) rotate(-6deg); }
+  }
+  html:not([data-fx="calm"]) .iz-brief__art--board .b-string { stroke-dasharray: 1; animation: iz-b-string 3.2s ease-out infinite; }
+  html:not([data-fx="calm"]) .iz-brief__art--board .b-pin { animation: iz-b-pin 3.2s ease-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+  @keyframes iz-b-string {
+    0%, 20% { stroke-dashoffset: 1; }
+    65%, 100% { stroke-dashoffset: 0; }
+  }
+  @keyframes iz-b-pin {
+    0% { transform: translateY(-14px) scale(1.6); opacity: 0; }
+    15%, 100% { transform: none; opacity: 1; }
+  }
+  html:not([data-fx="calm"]) .iz-brief__art--file .b-stamp { animation: iz-b-stamp 2.8s cubic-bezier(0.3, 1.5, 0.5, 1) infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+  @keyframes iz-b-stamp {
+    0%, 30% { transform: scale(2.6); opacity: 0; }
+    45% { transform: scale(0.92); opacity: 1; }
+    55%, 100% { transform: scale(1); opacity: 1; }
+  }
+}
+.iz-landing__main { position: relative; z-index: 1; }

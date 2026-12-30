@@ -136,6 +136,7 @@ function assembleBundle(source: WorldSourceFiles, artifacts: ReturnType<typeof a
     return {
       id: gate.id,
       title: gate.title,
+      ...(gate.prompt !== undefined ? { prompt: gate.prompt } : {}),
       ...(gate.requires !== undefined ? { requires: gate.requires } : {}),
       check,
       unlocks: gate.unlocks,
@@ -178,12 +179,28 @@ function assembleBundle(source: WorldSourceFiles, artifacts: ReturnType<typeof a
       proofs: source.proofs,
     },
     assets: assetRecords,
-    forge: source.forge.map((f) => f.repo),
-    mailboxes: source.mail.map((m) => m.mailbox),
-    forum: source.forum.flatMap((f) => f.boards),
+    // Raw service sources ride along for view building; fixed redactions are
+    // masked here too so their text never exists anywhere in the bundle.
+    forge: maskFixedRedactions(source.forge.map((f) => f.repo)),
+    mailboxes: maskFixedRedactions(source.mail.map((m) => m.mailbox)),
+    forum: maskFixedRedactions(source.forum.flatMap((f) => f.boards)),
     bundleSalt: salt,
     bundleHash: "",
   };
   bundle.bundleHash = computeBundleHash(bundle);
   return bundle as WorldBundleT;
+}
+
+const FIXED_REDACTION_RE = /\[\[redaction:([^\]|]*)\|fixed\]\]/g;
+
+/** Deep copy with every `[[redaction:TEXT|fixed]]` marker's TEXT masked. */
+function maskFixedRedactions<T>(value: T): T {
+  if (typeof value === "string") {
+    return value.replace(FIXED_REDACTION_RE, (_m, text: string) => `[[redaction:${"\u2588".repeat(Math.max(1, Math.min(text.length, 64)))}|fixed]]`) as T;
+  }
+  if (Array.isArray(value)) return value.map((v) => maskFixedRedactions(v)) as T;
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, maskFixedRedactions(v)])) as T;
+  }
+  return value;
 }

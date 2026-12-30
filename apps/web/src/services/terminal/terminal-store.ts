@@ -147,6 +147,17 @@ export const useTerminalStore = create<TerminalState>((set, get) => {
       }
       const { host, cwd } = get();
       if (host === undefined) return;
+      // `collect FILE` files a terminal file as evidence (client-side command:
+      // the server's collect action checks visibility and collectibility).
+      const collect = /^\s*collect\s+(\S+)\s*$/.exec(line);
+      if (collect !== null) {
+        const path = resolveTerminalPath(cwd, collect[1]!);
+        set({ lines: pushLines(get().lines, [{ kind: "cmd", text: `${host}:${cwd}$ ${line}` }]) });
+        const response = await useSessionStore.getState().dispatch({ type: "collect", artifactId: terminalArtifactId(host, path) });
+        const text = response.rejection !== undefined ? `collect: ${path}: ${response.rejection.message}` : `filed ${path} as evidence`;
+        set({ lines: pushLines(get().lines, [{ kind: response.rejection !== undefined ? "err" : "sys", text }]), announcement: text });
+        return;
+      }
       await runTerminalLine(line, { kind: "cmd", text: `${host}:${cwd}$ ${line}` });
     },
 
@@ -249,4 +260,25 @@ export function terminalHosts(worldHosts: ReadonlyArray<{ host: string; service:
   return worldHosts
     .filter((h) => h.service === "terminal")
     .map((h) => ({ host: h.host, title: h.title ?? h.host }));
+}
+
+/** Absolute, normalized path of `arg` relative to `cwd` (same rules as the server). */
+export function resolveTerminalPath(cwd: string, arg: string): string {
+  const base = arg.startsWith("/") ? arg : `${cwd.replace(/\/+$/, "")}/${arg}`;
+  const parts: string[] = [];
+  for (const seg of base.split("/")) {
+    if (seg === "" || seg === ".") continue;
+    if (seg === "..") parts.pop();
+    else parts.push(seg);
+  }
+  return `/${parts.join("/")}`;
+}
+
+function idFragment(raw: string): string {
+  return raw.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^[-.]+/, "").replace(/-+$/, "");
+}
+
+/** Mirrors @iz/services terminalFileId: a.<host>.<sanitized path>. */
+export function terminalArtifactId(host: string, path: string): string {
+  return `a.${idFragment(host)}.${idFragment(path)}`;
 }

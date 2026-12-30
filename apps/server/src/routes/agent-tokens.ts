@@ -26,6 +26,10 @@ export function registerAgentTokenRoutes(app: FastifyInstance, ctx: AppContext):
   app.delete<{ Params: { id: string } }>('/api/agent-tokens/:id', async (request, reply) => {
     const auth = request.auth;
     if (!auth) return reply.code(401).send({ error: 'unauthorized' });
+    // Token ids are UUIDs; anything else would reach Postgres as a 500.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(request.params.id)) {
+      return reply.code(400).send({ error: 'invalid token id' });
+    }
     await revokeAgentToken(ctx.db, auth.team.id, auth.user.id, request.params.id);
     return { revoked: true };
   });

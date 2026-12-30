@@ -186,3 +186,38 @@ describe("terminal views", () => {
     expect(v.passphrasePrompt).toBe(false);
   });
 });
+
+describe("review fixes (2026-12)", () => {
+  it("serves archive documents at their declared /documents/:id route", () => {
+    const view = archiveView(bundle, state(), archiveHost, "/documents/a.doc-log", NOW);
+    expect("view" in view && view.view).toBe("archive-document");
+  });
+
+  it("archive search tolerates a stray % and centres the snippet on the match", () => {
+    const view = archiveView(bundle, state(), archiveHost, "/search/100%", NOW);
+    expect("view" in view && view.view).toBe("archive-search");
+    const hit = archiveView(bundle, state(), archiveHost, "/search/Mara", NOW);
+    if (!("view" in hit) || hit.view !== "archive-search") throw new Error("expected search");
+    expect(hit.results[0]?.snippet.toLowerCase()).toContain("mara");
+  });
+
+  it("lists recovered mailboxes at the DEADLETTER host root", () => {
+    const view = mailView(bundle, state(), mailHost, "/", NOW);
+    if (!("view" in view) || view.view !== "mail-directory") throw new Error("expected mail directory");
+    expect(view.mailboxes.map((m) => m.mailboxId)).toEqual(["a.mbox-jamie"]);
+  });
+
+  it("renders an issue body once and each comment separately", () => {
+    const view = forgeView(bundle, state(), forgeHost, "/acme/notes/issues/1", NOW);
+    if (!("view" in view) || view.view !== "issue-detail") throw new Error("expected issue");
+    expect(JSON.stringify(view.issue.ast)).toContain("rejects the new password");
+    expect(JSON.stringify(view.issue.ast)).not.toContain("Reset completed");
+    expect(view.issue.comments).toHaveLength(1);
+    expect(JSON.stringify(view.issue.comments[0]!.ast)).toContain("Reset completed");
+    expect(JSON.stringify(view.issue.comments[0]!.ast)).not.toContain("rejects the new password");
+  });
+
+  it("never ships fixed-redaction text anywhere in the bundle", () => {
+    expect(JSON.stringify(bundle)).not.toContain("rotated by the vendor technician");
+  });
+});

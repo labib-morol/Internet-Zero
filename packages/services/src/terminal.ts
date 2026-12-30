@@ -46,6 +46,7 @@ export const TERMINAL_SERVICE: ServiceModule = {
       const artifactMeta: Record<string, string | number> = { host: file.host };
       if (meta.motd !== undefined) artifactMeta.motd = meta.motd;
       if (meta.connectGate !== undefined) artifactMeta.connectGate = meta.connectGate;
+      if (meta.user !== undefined) artifactMeta.login = meta.user;
       if (meta.completionFiles?.some((path) => path.replace(/^\/+/, '') === file.path.replace(/^\/+/, ''))) artifactMeta.completion = 'terminalRead';
 
       artifacts.push({
@@ -57,7 +58,7 @@ export const TERMINAL_SERVICE: ServiceModule = {
         body: file.text,
         ast: codeRoot(file.text),
         meta: artifactMeta,
-        collectible: false,
+        collectible: true,
       });
     }
 

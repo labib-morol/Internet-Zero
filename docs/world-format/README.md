@@ -36,16 +36,31 @@ The JSON Schema documents under `schema/` are **generated from the Zod source of
 truth** (`packages/schema`) — regenerate with:
 
 ```bash
-node --input-type=module -e "import { worldFormatJsonSchema } from './packages/schema/dist/index.js'; import { writeFileSync } from 'node:fs'; for (const [n, s] of Object.entries(worldFormatJsonSchema())) writeFileSync('docs/world-format/schema/' + n + '.json', JSON.stringify(s, null, 2));"
+pnpm build && pnpm schema:export
 ```
 
 | File | Covers |
 | --- | --- |
-| `schema/WorldYaml.json` | world.yaml: id, version, format, license, hostSuffix, clock, hosts, entry, reports |
+| `schema/WorldYaml.json` | world.yaml: id, version, format, license, hostSuffix, clock, hosts, entry, reports, difficulty, minutes, notes |
 | `schema/WorldSource.json` | the aggregate of all source files |
 | `schema/Fact.json` | propositions: subject/predicate/object + validity, secrecy |
-| `schema/Gate.json` | answer / report / evidenceSet / terminal checks, unlocks, score |
+| `schema/Gate.json` | answer / report / evidenceSet / terminal checks, prompt, unlocks, score |
 | `schema/Report.json` | case-report groups and slots (identity/date/choice/text) |
+
+Fields added in December 2026:
+
+- `gates[].prompt`: the one-line objective the case file shows. It must not
+  contain any of the gate's answers (build check).
+- `world.yaml` `difficulty` (`tutorial` / `easy` / `medium` / `hard`), `minutes` and `notes`:
+  shown in the public case list.
+- `terminal/fs.yaml` `hosts[].user`: the account name `whoami` prints once
+  connected.
+- Forum posts: `edits` lists **earlier** revisions, oldest first; each entry's
+  `body` is how the post read until it was edited at `at`. Edited posts get a
+  history page that players can open and collect.
+- Every artifact is collectible, including forge users and terminal files.
+- `[[redaction:TEXT|fixed]]` text never reaches the bundle; only block
+  characters of the same length do.
 
 Unknown keys are always errors. The full field reference lives in
 `.agents/skills/world-authoring/references/source-files.md`.
@@ -72,11 +87,12 @@ reach the bundle — they are replaced by salted hashes.
 4. Build until zero errors:
 
 ```bash
-pnpm run worlds:build                                   # tutorial
+pnpm run worlds:build                                   # both public cases
 pnpm iz build worlds/my-first-case --salt 0123456789abcdef0123456789abcdef
 ```
 
-5. Playtest headless: point `test/m0-playthrough.spec.ts` at your bundle, or use
+5. Playtest headless: copy `test/last-release-playthrough.spec.ts` (it settles
+   events the way the server does) and point it at your bundle, or use
    the oracle (`tools/benchmark.ts` pattern) and the `blind-playtesting` skill.
 
 Rules that keep worlds fair and safe: no real companies or people, no outside

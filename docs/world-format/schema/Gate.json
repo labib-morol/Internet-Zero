@@ -10,6 +10,11 @@
       "type": "string",
       "minLength": 1
     },
+    "prompt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 280
+    },
     "requires": {
       "$ref": "#/$defs/__schema0"
     },
@@ -37,7 +42,8 @@
                   "lower",
                   "trim",
                   "collapse",
-                  "stripPunct"
+                  "stripPunct",
+                  "isoDate"
                 ]
               }
             },

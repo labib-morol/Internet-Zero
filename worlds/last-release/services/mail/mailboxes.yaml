@@ -1,0 +1,190 @@
+# DEADLETTER: the intern's and the release engineer's mailboxes. The forged
+# confession carries the real sending host in its headers.
+- id: mb.juno
+  owner: id.juno-mail
+  messages:
+    - id: a.m-fixpoint-1
+      mailbox: mb.juno
+      folder: inbox
+      thread: th.repair
+      from: id.fixpoint-mail
+      to: [id.juno-mail]
+      date: "2026-09-15T14:07:00Z"
+      subject: "Repair ticket FP-2207: received"
+      body: |
+        Hi Juno,
+
+        We have your laptop. Ticket **FP-2207**.
+
+        - Device: Corvid-issued laptop, asset tag **lt-juno-02**
+        - Fault: dead keyboard, liquid damage (coffee, by the smell)
+        - Dropped off: 2026-09-15 14:05
+        - Estimated ready: 2026-09-22
+
+        Devices waiting for parts go into our locked cage, powered off, battery
+        disconnected. Nobody switches them on until the part arrives. The cage
+        log is attached to your ticket if your employer asks for it.
+
+        FixPoint Repairs, counter desk
+    - id: a.m-fixpoint-2
+      mailbox: mb.juno
+      folder: inbox
+      thread: th.repair
+      from: id.fixpoint-mail
+      to: [id.juno-mail]
+      date: "2026-09-22T10:31:00Z"
+      subject: "Re: Repair ticket FP-2207: ready for pickup"
+      body: |
+        Hi Juno,
+
+        lt-juno-02 is fixed and ready. New keyboard, new top case.
+
+        Cage log for FP-2207: in at 2026-09-15 14:05, out to bench at
+        2026-09-22 08:50. Not powered on in between.
+
+        FixPoint Repairs, counter desk
+    - id: a.m-offboard
+      mailbox: mb.juno
+      folder: inbox
+      from: id.halvard-mail
+      to: [id.juno-mail]
+      date: "2026-09-24T15:02:00Z"
+      subject: "Your access"
+      body: |
+        Juno,
+
+        Effective now your accounts are suspended pending the 2.4.1 review.
+        Please do not post about this anywhere. We will be in touch.
+
+        Halvard
+    - id: a.m-confession
+      mailbox: mb.juno
+      folder: sent
+      from: id.juno-mail
+      to: [id.staff-mail]
+      date: "2026-09-24T16:10:00Z"
+      subject: "I'm sorry"
+      headers:
+        X-Originating-Host: "ws-dev-04.corvid.crv"
+        X-Originating-IP: "10.0.4.17"
+        X-Mailer: "corvid-webmail 3.1"
+      body: |
+        Everyone,
+
+        The 2.4.1 change came from my laptop. I clicked something I should not
+        have and someone used my machine to push the telemetry commit. I am
+        leaving Corvid today. I am sorry.
+
+        Juno
+    - id: a.m-juno-reply
+      mailbox: mb.juno
+      folder: drafts
+      from: id.juno-mail
+      to: [id.staff-mail]
+      date: "2026-09-25T07:48:00Z"
+      subject: "I did not send that"
+      body: |
+        I did not write the "I'm sorry" mail. My account was suspended at 15:02
+        and the mail went out at 16:10. My laptop has been at FixPoint since the
+        15th. I never had the release key. Ask Dev who has the release key.
+
+        (never sent: the account was locked before I could)
+    - id: a.m-buildbot
+      mailbox: mb.juno
+      folder: inbox
+      from: id.buildbot-mail
+      to: [id.juno-mail]
+      date: "2026-12-01T09:00:00Z"
+      subject: "build 2045 queued"
+      body: |
+        build 2045 queued by juno.park
+        source: 10.0.4.23 (lt-juno-02)
+        signing key: RK-7
+
+        You never left.
+
+        --
+        `build-bot@ci.corvid.crv`
+        this mailbox is not monitored
+
+- id: mb.dev
+  owner: id.dev-mail
+  messages:
+    - id: a.m-northgate-1
+      mailbox: mb.dev
+      folder: inbox
+      thread: th.northgate
+      from: id.northgate-mail
+      to: [id.dev-mail]
+      date: "2026-08-28T20:15:00Z"
+      subject: "Pilot data agreement"
+      body: |
+        Dev,
+
+        Following our call: Northgate Analytics will fund the "fallback sink"
+        work as discussed. First instalment on signature, second when a signed
+        2.4.x build carrying the sink reaches customers.
+
+        The sink host is ours. Your name stays out of everything.
+
+        Reference: [[redaction:NG-SINK-0918|removable]]
+
+        Partnerships, Northgate Analytics
+    - id: a.m-northgate-2
+      mailbox: mb.dev
+      folder: sent
+      thread: th.northgate
+      from: id.dev-mail
+      to: [id.northgate-mail]
+      date: "2026-09-18T03:02:00Z"
+      subject: "Re: Pilot data agreement"
+      body: |
+        It's out. Build 2041, signed, on the update channel.
+        Author field says the intern. Nobody reads past the author field.
+    - id: a.m-northgate-3
+      mailbox: mb.dev
+      folder: inbox
+      thread: th.northgate
+      from: id.northgate-mail
+      to: [id.dev-mail]
+      date: "2026-09-19T09:00:00Z"
+      subject: "Re: Pilot data agreement"
+      body: |
+        Second instalment sent. Data is flowing.
+
+        When Corvid goes into liquidation we intend to buy quill outright.
+        Please make sure nothing on the build node contradicts the story.
+
+        Partnerships, Northgate Analytics
+    - id: a.m-halvard-dev
+      mailbox: mb.dev
+      folder: inbox
+      from: id.halvard-mail
+      to: [id.dev-mail]
+      date: "2026-09-24T18:45:00Z"
+      subject: "the post"
+      body: |
+        I changed the post. It said only release engineering holds RK-7,
+        which points straight at you, and Northgate wants the asset sale
+        closed before anyone reads the CI logs.
+
+        It's the intern's laptop now. The confession is out. Keep quiet,
+        keep the build node dark, and we all walk away from this.
+
+        H.
+    - id: a.m-ines-out
+      mailbox: mb.dev
+      folder: inbox
+      from: id.ines-mail
+      to: [id.staff-mail]
+      cc: [id.dev-mail]
+      date: "2026-09-25T09:30:00Z"
+      subject: "I'm out"
+      body: |
+        I'm resigning today.
+
+        I wrote the custody note on #88 myself. One person kept the RK-7
+        passphrase after the ceremony, and it was not an intern. I won't sign
+        my name under the forum post.
+
+        Ines

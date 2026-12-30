@@ -1,5 +1,5 @@
 import type { Artifact, Cond, Fact, SafeNode } from "@iz/schema";
-import { SlotNormalizers, normalizeAnswer } from "@iz/schema";
+import { LinkRelation, SlotNormalizers, normalizeAnswer } from "@iz/schema";
 import type { AssetIndex } from "./assets.js";
 import type { BuildIssue } from "./errors.js";
 import { simulateReachability } from "./reach.js";
@@ -104,6 +104,15 @@ export function runChecks(source: WorldSourceFiles, artifacts: Artifact[], asset
     // gates
     for (const gate of source.gates) {
       if (gate.requires !== undefined) walkCond(gate.requires, "gates.yaml", gate.id, `gate ${gate.id}.requires`);
+      // Titles and prompts reach every client: they must never contain an answer.
+      if (gate.check.kind === "answer") {
+        const shown = `${gate.title} ${gate.prompt ?? ""}`.toLowerCase();
+        for (const answer of gate.check.answers) {
+          if (answer.trim().length >= 3 && shown.includes(answer.trim().toLowerCase())) {
+            add({ check: 2, file: "gates.yaml", id: gate.id, message: `gate ${gate.id} shows its own answer in its title or prompt` });
+          }
+        }
+      }
       const check = gate.check;
       if (check.kind === "report") {
         if (!reportIds.has(check.report)) {
@@ -115,6 +124,9 @@ export function runChecks(source: WorldSourceFiles, artifacts: Artifact[], asset
           else if (!collectible.has(id)) warnings.push(`gate ${gate.id}.mustCollect references artifact "${id}" which is not collectible`);
         }
         for (const link of check.mustLink) {
+          if (!(LinkRelation.options as readonly string[]).includes(link.relation)) {
+            add({ check: 2, file: "gates.yaml", id: gate.id, message: `gate ${gate.id}.mustLink relation "${link.relation}" is not one of ${LinkRelation.options.join(", ")}` });
+          }
           for (const end of [link.from, link.to]) {
             if (!byId.has(end)) add({ check: 2, file: "gates.yaml", id: gate.id, message: `gate ${gate.id}.mustLink references unknown artifact "${end}"` });
           }

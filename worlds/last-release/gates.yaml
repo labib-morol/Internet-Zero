@@ -1,0 +1,54 @@
+# Progression: the vault opens after the poisoned commit is collected; mail and
+# the build node open once the key holder is named.
+- id: g.release
+  title: "The Poisoned Commit"
+  prompt: "quill 2.4.1 leaked its users' secrets. Find the commit that did it and collect it as evidence."
+  check:
+    kind: evidenceSet
+    mustCollect: [a.159315a072f4a2109c38ffce02cedf8b39dd7fc9]
+  score: 100
+- id: g.keyholder
+  title: "Whose Key?"
+  prompt: "The poisoned commit carries a valid release signature. Who held the passphrase for that key?"
+  requires: { gateSolved: g.release }
+  check:
+    kind: answer
+    normalize: [nfkc, lower, trim, collapse, stripPunct]
+    answers: ["dev malhotra", "devmalhotra", "dmalhotra", "malhotra", "pdev"]
+  score: 100
+- id: g.alibi
+  title: "The Intern's Alibi"
+  prompt: "Corvid says the intern's laptop pushed the commit. Collect proof of where that laptop was, and link it to the commit it contradicts."
+  requires: { gateSolved: g.keyholder }
+  check:
+    kind: evidenceSet
+    mustCollect: [a.m-fixpoint-1, a.159315a072f4a2109c38ffce02cedf8b39dd7fc9]
+    mustLink:
+      - { from: a.m-fixpoint-1, to: a.159315a072f4a2109c38ffce02cedf8b39dd7fc9, relation: contradicts }
+  score: 150
+- id: g.ci-pass
+  title: "The Build Node"
+  prompt: "The CI node at ci.corvid.crv still answers. Work out its build passphrase and connect."
+  requires: { gateSolved: g.keyholder }
+  check:
+    kind: answer
+    normalize: [nfkc, lower, trim, collapse, stripPunct]
+    answers: ["magpie2041", "magpie 2041"]
+  score: 150
+- id: g.trace
+  title: "Build 2041"
+  prompt: "On the build node, read the build log and the host table. Find which machine started build 2041."
+  requires: { gateSolved: g.ci-pass }
+  check:
+    kind: terminal
+    host: ci.corvid.crv
+    mustHaveRead: [/var/log/ci/builds.log, /etc/ci/hosts]
+  score: 150
+- id: g.report
+  title: "The Last Report"
+  prompt: "File the case report: who shipped the backdoor, when, who took the blame, who rewrote the story and who paid."
+  requires: { all: [{ gateSolved: g.trace }, { gateSolved: g.alibi }] }
+  check:
+    kind: report
+    report: r.last-release
+  score: 300

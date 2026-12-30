@@ -75,7 +75,7 @@ export const FORGE_SERVICE: ServiceModule = {
         body: [`${repo.owner}/${repo.name}`, repo.description, safeText(readmeAst)].filter((s) => s.length > 0).join("\n"),
         ast: readmeAst,
         meta: { owner: repo.owner, name: repo.name, defaultBranch: repo.defaultBranch, description: repo.description },
-        collectible: false,
+        collectible: true,
       });
 
       for (const user of repo.users) {
@@ -86,12 +86,12 @@ export const FORGE_SERVICE: ServiceModule = {
           path: `users/${user.login}`,
           kind: "user",
           title: user.name ?? user.login,
-          body: [user.login, user.name ?? "", user.bio ?? "", user.deleted ? "account deleted" : ""]
+          body: [user.login, user.name ?? "", safeText(bioAst), user.deleted ? "account deleted" : ""]
             .filter((s) => s.length > 0)
             .join("\n"),
           ast: bioAst,
           meta: { login: user.login, deleted: user.deleted ? "true" : "false" },
-          collectible: false,
+          collectible: true,
         });
       }
 
@@ -111,7 +111,7 @@ export const FORGE_SERVICE: ServiceModule = {
           path: `${repoPath}/commit/${commit.sha}`,
           kind: "commit",
           title: firstLine(commit.message),
-          body: [commit.message, ...commit.changes.map((c) => renderChange(c.kind, c.path, "before" in c ? c.before : undefined, "after" in c ? c.after : undefined))].join("\n"),
+          body: [safeText(messageAst), ...commit.changes.map((c) => renderChange(c.kind, c.path, "before" in c ? c.before : undefined, "after" in c ? c.after : undefined))].join("\n"),
           ast: { type: "root", children },
           meta: {
             repo: repo.id,
@@ -144,17 +144,21 @@ export const FORGE_SERVICE: ServiceModule = {
             ],
           });
         }
-        const commentText = issue.comments.map((c) => `${entityName(ctx, c.author)}: ${c.body}`).join("\n");
+        const commentText = issue.comments
+          .map((c) => `${entityName(ctx, c.author)}: ${safeText(compileMarkdown(c.body, forgeAstOptions(ctx)))}`)
+          .join("\n");
         artifacts.push({
           id: issueArtifactId(repo.id, issue.number),
           host,
           path: `${repoPath}/issues/${issue.number}`,
           kind: "issue",
           title: issue.title,
-          body: [issue.title, issue.body, commentText].filter((s) => s.length > 0).join("\n"),
+          body: [issue.title, safeText(bodyAst), commentText].filter((s) => s.length > 0).join("\n"),
           ast: { type: "root", children },
-          meta: { repo: repo.id, number: issue.number, author: issue.author, date: issue.date, state: issue.state },
-          collectible: false,
+          // bodyBlocks: how many leading AST blocks are the issue body; each
+          // later blockquote is one comment (header paragraph + comment body).
+          meta: { repo: repo.id, number: issue.number, author: issue.author, date: issue.date, state: issue.state, bodyBlocks: bodyAst.children.length },
+          collectible: true,
         });
       }
     }

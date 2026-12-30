@@ -1,0 +1,24 @@
+# The Last Release — a public INTRANET ZERO case (CC BY 4.0).
+# Corvid Systems shipped a poisoned build of its open-source log shipper and
+# then died. The public story blames the intern. The network still remembers.
+id: last-release
+version: 1.0.0
+format: iz/1
+title: "The Last Release"
+summary: "A dead devtools startup shipped a backdoored build, blamed the intern and shut down. The CI server is still running."
+license: CC-BY-4.0
+hostSuffix: crv
+difficulty: medium
+minutes: 45
+notes: "Forged commits, a rewritten apology and a build server that never stopped. No real systems are involved."
+clock:
+  mode: session
+  epoch: "2026-12-01T09:00:00Z"
+hosts:
+  - { host: forge.corvid.crv, service: forge, title: "GIT//FORGE" }
+  - { host: talk.corvid.crv, service: forum, title: "GHOSTBOARD" }
+  - { host: vault.corvid.crv, service: archive, title: "LIQUIDATION VAULT", requires: { gateSolved: g.release } }
+  - { host: mail.corvid.crv, service: mail, title: "DEADLETTER", requires: { gateSolved: g.keyholder } }
+  - { host: ci.corvid.crv, service: terminal, title: "BUILD NODE", requires: { gateSolved: g.keyholder } }
+entry: "forge.corvid.crv/corvid/quill"
+reports: [r.last-release]

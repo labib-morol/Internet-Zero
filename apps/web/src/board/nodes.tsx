@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
+import { exhibitFor, useSessionStore } from "@iz/ui";
 import { useArtifactTitle } from "../notebook/titles.js";
 
 /**
@@ -37,6 +38,8 @@ export function DocumentCardNode({ id, data }: NodeProps<DocumentNodeType>): Rea
   // unless) a title arrives the card shows the source host+path.
   const title = useArtifactTitle(data.host, data.path, data.artifactId);
   const source = `${data.host}${data.path}`;
+  // Select a string, not an object: zustand selectors must return stable values.
+  const exhibit = useSessionStore((s) => exhibitFor(s.state, data.artifactId)?.label);
   const classes = [
     "iz-bd__doc",
     data.linkingSource === true ? "iz-bd__doc--source" : "",
@@ -48,7 +51,8 @@ export function DocumentCardNode({ id, data }: NodeProps<DocumentNodeType>): Rea
   return (
     <article className={classes} data-testid={`board-node-${id}`} aria-label={`Evidence: ${title ?? source}`}>
       <Handle type="target" position={Position.Left} className="iz-bd__handle" isConnectable />
-      <p className="iz-bd__node-kind">Evidence</p>
+      <span className="iz-bd__pin" aria-hidden="true" />
+      <p className="iz-bd__node-kind">Evidence{exhibit !== undefined ? ` · ${exhibit}` : ""}</p>
       <h3 className="iz-bd__node-title">{title ?? (source !== "" ? source : data.artifactId)}</h3>
       <p className="iz-bd__node-chips">
         {data.service !== "" && <span className="iz-chip">{data.service}</span>}
@@ -73,6 +77,7 @@ export function NoteNode({ id, data }: NodeProps<NoteNodeType>): ReactNode {
   return (
     <article className={classes} data-testid={`board-node-${id}`} aria-label={`Claim: ${data.text}`}>
       <Handle type="target" position={Position.Left} className="iz-bd__handle" isConnectable />
+      <span className="iz-bd__pin" aria-hidden="true" />
       <p className="iz-bd__node-kind">{data.isPrivate ? "Claim · private" : "Claim"}</p>
       <p className="iz-bd__note-text">{data.text}</p>
       <Handle type="source" position={Position.Right} className="iz-bd__handle" isConnectable />

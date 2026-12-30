@@ -87,8 +87,8 @@
 .iz-bd__note {
   width: 190px;
   padding: 9px 11px;
-  background: #241f15;
-  border: 1px solid #4a4030;
+  background: linear-gradient(160deg, #2a1033, #170a1f);
+  border: 1px solid #5e2a6e;
   border-radius: var(--iz-radius);
   box-shadow: 0 4px 12px var(--iz-shadow);
   transition: border-color var(--iz-fast), box-shadow var(--iz-fast);
@@ -228,3 +228,13 @@
   font-size: 13px;
   cursor: pointer;
 }
+
+/* Evidence board: red-string energy, rendered as light (2026-12 redesign) */
+.iz-bd .react-flow__edge-path { stroke: #22e6ff; stroke-width: 1.6; filter: drop-shadow(0 0 3px rgba(34, 230, 255, 0.6)); }
+.iz-bd .react-flow__edge.selected .react-flow__edge-path,
+.iz-bd .react-flow__edge:hover .react-flow__edge-path { stroke: #ff2bd6; filter: drop-shadow(0 0 5px rgba(255, 43, 214, 0.8)); }
+.iz-bd .react-flow__edge-text { fill: #e9eef8; font-family: var(--iz-font-mono); font-size: 10px; }
+.iz-bd .react-flow__edge-textbg { fill: #0c1018; }
+.iz-bd .react-flow__controls-button { background: var(--iz-bg3); border-color: var(--iz-line2); color: var(--iz-dim); fill: var(--iz-dim); }
+.iz-bd .react-flow__controls-button:hover { background: var(--iz-bg4); }
+.iz-bd .react-flow__minimap { background: var(--iz-bg0); border: 1px solid var(--iz-line2); }

@@ -1,0 +1,24 @@
+2026-07-30T10:00Z build=1987 trigger=release user=ci         src=10.0.1.10 sign=RK-6 status=ok signed 2.3.0
+2026-08-12T01:30Z build=2019 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-08-19T01:30Z build=2024 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-08-26T01:30Z build=2027 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=failed tests
+2026-08-27T01:30Z build=2028 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-09-01T17:20Z build=2030 trigger=manual  user=iokafor    src=10.0.1.10 sign=RK-7 status=ok key ceremony test build, not published
+2026-09-02T01:30Z build=2031 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-09-04T01:30Z build=2032 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-09-05T10:00Z build=2033 trigger=release user=ci         src=10.0.1.10 sign=RK-7 status=ok signed 2.4.0
+2026-09-08T01:30Z build=2034 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-09-10T01:30Z build=2035 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-09-10T22:51Z config  manual_builds_from += 10.0.4.0/24 by dmalhotra
+2026-09-11T01:30Z build=2036 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-09-12T01:30Z build=2037 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-09-14T01:30Z build=2038 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-09-15T01:30Z build=2039 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-09-16T23:58Z build=2040 trigger=manual  user=dmalhotra  src=10.0.4.17 sign=-    status=ok dry run, unsigned
+2026-09-18T02:13Z build=2041 trigger=manual  user=dmalhotra  src=10.0.4.17 sign=RK-7 status=ok signed 2.4.1 published to update channel
+2026-09-18T02:14Z build=2041 note: commit author "Juno Park" (no forge identity), committer "Corvid CI"
+2026-09-19T01:30Z build=2043 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok
+2026-09-24T08:10Z build=2044 trigger=nightly user=ci         src=10.0.1.10 sign=-    status=ok revert of fallback sink
+2026-09-24T21:02Z log rotation disabled by dmalhotra
+2026-10-09T18:00Z pipeline paused: company closing
+2026-11-30T03:33Z build=2045 trigger=queued  user=juno.park  src=10.0.4.23 sign=RK-7 status=waiting

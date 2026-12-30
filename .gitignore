@@ -16,3 +16,6 @@ playwright-report/
 test-results/
 *.log
 .DS_Store
+apps/web/preview-dist/
+# World terminal files are content, even when they are named *.log
+!worlds/**/services/terminal/fs/**

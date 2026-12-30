@@ -54,7 +54,7 @@ describe("FORGE_SERVICE", () => {
     expect(repo.id).toBe("a.notes");
     expect(repo.path).toBe("acme/notes");
     expect(repo.host).toBe("forge.fix.pcp");
-    expect(repo.collectible).toBe(false);
+    expect(repo.collectible).toBe(true);
 
     const commit = byKind("commit")[0]!;
     expect(commit.id).toBe(`a.${SHA}`);
@@ -197,7 +197,7 @@ describe("TERMINAL_SERVICE", () => {
     expect(first.host).toBe("term.fix.pcp");
     expect(first.path).toBe("etc/printers.conf");
     expect(first.body).toBe("admin_password=papercut-7331");
-    expect(first.collectible).toBe(false);
+    expect(first.collectible).toBe(true);
     expect(first.meta.motd).toBe("NODE TERMINAL");
     expect(first.meta.connectGate).toBe("g.term-connect");
     if (first.ast.type !== 'root') throw new Error('Expected root AST');

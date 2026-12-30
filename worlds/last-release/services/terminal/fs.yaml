@@ -1,0 +1,7 @@
+# NODE TERMINAL: Corvid's build node. Nobody decommissioned it.
+hosts:
+  - host: ci.corvid.crv
+    motd: "CORVID SYSTEMS :: BUILD NODE ci-01 :: release signing enabled (RK-7). Unauthorized access is logged."
+    connectGate: g.ci-pass
+    user: ci
+    completionFiles: [/var/spool/ci/queue]

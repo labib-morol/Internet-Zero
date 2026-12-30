@@ -35,12 +35,18 @@ export function registerTeamRoutes(app: FastifyInstance, ctx: AppContext): void 
     const team = await findTeamByInviteHash(ctx.db, hashToken(body.code));
     if (team === undefined) return reply.code(404).send({ error: "unknown invite code" });
     if (team.id === auth.team.id) return reply.code(200).send({ teamId: team.id, teamName: team.name, alreadyMember: true });
-    if ((await countMembers(ctx.db, team.id)) >= MAX_TEAM_MEMBERS) {
-      return reply.code(409).send({ error: "team is full" });
-    }
-    await addTeamMember(ctx.db, team.id, auth.user.id, "member");
-    await bindSessionTeam(ctx.db, auth.sessionId, team.id);
-    return reply.code(200).send({ teamId: team.id, teamName: team.name, alreadyMember: false });
+    // Serialize joins per team so two simultaneous joins cannot exceed the cap.
+    const outcome = await ctx.locks.run(team.id, async () => {
+      const existing = await membershipRole(ctx.db, team.id, auth.user.id);
+      if (existing === undefined) {
+        if ((await countMembers(ctx.db, team.id)) >= MAX_TEAM_MEMBERS) return "full" as const;
+        await addTeamMember(ctx.db, team.id, auth.user.id, "member");
+      }
+      await bindSessionTeam(ctx.db, auth.sessionId, team.id);
+      return existing === undefined ? ("joined" as const) : ("rebound" as const);
+    });
+    if (outcome === "full") return reply.code(409).send({ error: "team is full" });
+    return reply.code(200).send({ teamId: team.id, teamName: team.name, alreadyMember: outcome === "rebound" });
   });
 
   app.get("/api/teams/members", async (request, reply) => {

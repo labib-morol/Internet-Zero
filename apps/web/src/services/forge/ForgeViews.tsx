@@ -238,11 +238,11 @@ function CommitList({ view, host, collectibles, onCollect }: {
 
 /* ------------------------------- Commit detail ---------------------------- */
 
-function SignaturePanel({ signature }: { signature: ForgeSignature }): ReactNode {
+function SignaturePanel({ signature, signedBy }: { signature: ForgeSignature; signedBy?: { displayName: string } | undefined }): ReactNode {
   return (
     <div className={`iz-signaturepanel${signature.valid ? "" : " iz-signaturepanel--invalid"}`}>
       <div className="iz-signaturepanel__row">
-        <strong style={{ color: "var(--iz-ink)" }}>{signature.signer}</strong>
+        <strong style={{ color: "var(--iz-ink)" }}>{signedBy?.displayName ?? signature.signer}</strong>
         <span className={`iz-badge ${signature.valid ? "iz-badge--ok" : "iz-badge--bad"}`}>
           {signature.valid ? "signature VALID" : "signature INVALID"}
         </span>
@@ -347,7 +347,7 @@ function CommitDetail({ view, host, collectibles, onCollect }: {
           </>
         )}
       </p>
-      {c.signature !== undefined && <SignaturePanel signature={c.signature} />}
+      {c.signature !== undefined && <SignaturePanel signature={c.signature} signedBy={c.signedBy} />}
 
       <h2>Changes ({c.changes.length})</h2>
       {c.changes.map((change) => (

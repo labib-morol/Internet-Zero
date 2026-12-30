@@ -27,6 +27,8 @@ export function registerRateLimit(app: FastifyInstance, opts: RateLimitOptions):
   app.addHook("onRequest", async (request, reply) => {
     const url = request.url.split("?")[0] ?? request.url;
     if (url === "/healthz" || url === "/readyz") return;
+    // Only dynamic endpoints spend tokens; the SPA's static files never do.
+    if (!(url.startsWith("/api/") || url === "/mcp" || url.startsWith("/ws") || url.startsWith("/auth/"))) return;
     if (request.method === "OPTIONS") return;
 
     const ip = request.ip;

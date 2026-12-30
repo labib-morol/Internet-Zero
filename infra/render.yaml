@@ -32,6 +32,9 @@ services:
         value: local
       - key: LOG_LEVEL
         value: info
+      # Render fronts the service with one proxy; trust it for client IPs.
+      - key: TRUST_PROXY
+        value: "1"
 
 databases:
   - name: intranet-zero-db

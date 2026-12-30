@@ -40,6 +40,8 @@ export const ForgeCommitDetail = z.strictObject({
   date: IsoTime,
   message: z.string(),
   signature: ForgeSignature.optional(),
+  /** Display identity of the signature's signer, so the page shows a name, not an id. */
+  signedBy: IdentityRef.optional(),
   changes: z.array(
     z.strictObject({
       path: z.string(),
@@ -183,6 +185,10 @@ export const MailThreadSummary = z.strictObject({
   participants: z.array(IdentityRef),
   lastDate: IsoTime,
   messageCount: z.number().int(),
+  /** Folder the conversation lives in. */
+  folder: z.enum(["inbox", "sent", "drafts", "archive"]).optional(),
+  /** For a message outside any thread: its id, so the row can open it. */
+  messageId: z.string().optional(),
 });
 export type MailThreadSummary = z.infer<typeof MailThreadSummary>;
 
@@ -209,7 +215,16 @@ export const MailMessageViewSingle = z.strictObject({
 });
 export type MailMessageViewSingle = z.infer<typeof MailMessageViewSingle>;
 
-export const MailView = z.discriminatedUnion("view", [MailboxView, MailThreadView, MailMessageViewSingle]);
+/** Host root of DEADLETTER: the recovered mailboxes that hold visible mail. */
+export const MailDirectoryView = z.strictObject({
+  view: z.literal("mail-directory"),
+  mailboxes: z.array(
+    z.strictObject({ mailboxId: z.string(), owner: IdentityRef, messageCount: z.number().int(), lastDate: IsoTime })
+  ),
+});
+export type MailDirectoryView = z.infer<typeof MailDirectoryView>;
+
+export const MailView = z.discriminatedUnion("view", [MailDirectoryView, MailboxView, MailThreadView, MailMessageViewSingle]);
 export type MailView = z.infer<typeof MailView>;
 
 // ---------------------------------------------------------------------------
@@ -336,7 +351,22 @@ export const ForumThreadView = z.strictObject({
 });
 export type ForumThreadView = z.infer<typeof ForumThreadView>;
 
-export const ForumView = z.discriminatedUnion("view", [ForumBoardListView, ForumBoardView, ForumThreadView]);
+/** Earlier revisions of one post, oldest first (GHOSTBOARD keeps them all). */
+export const ForumPostHistoryView = z.strictObject({
+  view: z.literal("forum-post-history"),
+  host: z.string(),
+  artifactId: z.string(),
+  boardId: z.string(),
+  threadId: z.string(),
+  threadTitle: z.string(),
+  postId: z.string(),
+  author: IdentityRef,
+  revisions: z.array(z.strictObject({ at: IsoTime, ast: SafeNodeSchema })),
+  current: z.strictObject({ at: IsoTime, ast: SafeNodeSchema }),
+});
+export type ForumPostHistoryView = z.infer<typeof ForumPostHistoryView>;
+
+export const ForumView = z.discriminatedUnion("view", [ForumBoardListView, ForumBoardView, ForumThreadView, ForumPostHistoryView]);
 export type ForumView = z.infer<typeof ForumView>;
 
 export const ViewModel = z.union([

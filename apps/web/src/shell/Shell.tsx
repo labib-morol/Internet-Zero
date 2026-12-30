@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LiveRegion, MenuBar, Window, announce, teamSocket, useSessionStore } from "@iz/ui";
+import { Breach, CalmToggle, FxLayers, LiveRegion, MenuBar, Whispers, Window, announce, caseNumber, fireBreach, teamSocket, useSessionStore } from "@iz/ui";
 import { BrowserWindow } from "../browser/BrowserWindow.js";
 import { parseAddress, useBrowserStore } from "../browser/store.js";
 import { TerminalWindow } from "../services/index.js";
@@ -11,6 +11,8 @@ import { HelpContent } from "./HelpContent.js";
 import { DOCK_ORDER, activateByHotkey, useWindowsStore, type AppId, type ManagedWindow } from "./windows.js";
 import { Dock } from "@iz/ui";
 import { RecoveryModal } from "../shared/RecoveryModal.js";
+import { Briefing, BriefingButton, useBriefingStore } from "./Briefing.js";
+import { FIELD_NOTES, FieldNotes, useFieldNotes } from "./FieldNotes.js";
 
 /**
  * Desktop shell (§11.1): menu bar, dock, window manager, case file panel.
@@ -30,6 +32,17 @@ export function useCompactMode(): boolean {
   }, []);
   return compact;
 }
+
+/** Evidence tag per kind of window: the scene, the field kit, the paperwork. */
+export const WINDOW_TAGS: Record<AppId, string> = {
+  browser: "SCENE",
+  terminal: "FIELD TERMINAL",
+  notebook: "EVIDENCE LOG",
+  board: "CASE BOARD",
+  network: "NETWORK MAP",
+  case: "CASE REPORTS",
+  help: "FIELD MANUAL",
+};
 
 function WindowSurface({ win }: { win: ManagedWindow }): ReactNode {
   switch (win.appId) {
@@ -68,6 +81,10 @@ export function Shell(): ReactNode {
   const pendingRecoveryCode = useSessionStore((s) => s.pendingRecoveryCode);
   const dismissRecoveryCode = useSessionStore((s) => s.dismissRecoveryCode);
   const world = useSessionStore((s) => s.world);
+  const teamId = useSessionStore((s) => s.state?.teamId);
+  const caseNo = world !== undefined ? caseNumber(world.worldId, teamId, startedAt) : undefined;
+  const sceneEntry = useBrowserStore((s) => s.entries[s.index]);
+  const sceneCustody = sceneEntry !== undefined ? `UNDER EXAMINATION · ${sceneEntry.host}${sceneEntry.path}` : "NO SCENE OPEN";
 
   const windows = useWindowsStore((s) => s.windows);
   const focusId = useWindowsStore((s) => s.focusId);
@@ -79,7 +96,47 @@ export function Shell(): ReactNode {
   const activate = useWindowsStore((s) => s.activate);
 
   const [caseOpen, setCaseOpen] = useState(false);
+
+  // First run: the briefing opens once the recovery code has been saved.
+  const briefingOpen = useBriefingStore((s) => s.open);
+  useEffect(() => {
+    if (pendingRecoveryCode === undefined) useBriefingStore.getState().showIfNew();
+  }, [pendingRecoveryCode]);
+
+  // Field notes: one tip the first time each mechanic shows up.
+  const evidenceCount = useSessionStore((s) => Object.keys(s.state?.evidence ?? {}).length);
+  const linkCount = useSessionStore((s) => Object.keys(s.state?.links ?? {}).length);
+  const solvedCount = useSessionStore((s) => Object.keys(s.state?.solvedGates ?? {}).length);
+  const refusedOpen = useSessionStore((s) =>
+    Object.entries(s.state?.attempts ?? {}).some(([gateId, list]) => list.length > 0 && s.state?.solvedGates[gateId] === undefined)
+  );
+  const terminalOpen = useWindowsStore((s) => s.windows.some((w) => w.appId === "terminal"));
+  useEffect(() => {
+    if (briefingOpen || pendingRecoveryCode !== undefined) return;
+    const { noteOnce } = useFieldNotes.getState();
+    if (sceneEntry !== undefined) noteOnce(FIELD_NOTES.scene);
+    if (evidenceCount > 0) noteOnce(FIELD_NOTES.exhibit);
+    if (linkCount > 0) noteOnce(FIELD_NOTES.string);
+    if (solvedCount > 0) noteOnce(FIELD_NOTES.finding);
+    if (terminalOpen) noteOnce(FIELD_NOTES.terminal);
+    if (refusedOpen) noteOnce(FIELD_NOTES.refused);
+  }, [briefingOpen, pendingRecoveryCode, sceneEntry, evidenceCount, linkCount, solvedCount, terminalOpen, refusedOpen]);
   const didEntryNav = useRef(false);
+
+  // ACCESS GRANTED: a gate solved by anyone on the team after the desktop
+  // opened plays the breach fade once (decorative; the case file announces it).
+  const solvedIds = useSessionStore((s) => Object.keys(s.state?.solvedGates ?? {}).sort().join("|"));
+  const seenSolved = useRef<Set<string> | undefined>(undefined);
+  useEffect(() => {
+    const ids = solvedIds === "" ? [] : solvedIds.split("|");
+    if (seenSolved.current === undefined) {
+      seenSolved.current = new Set(ids);
+      return;
+    }
+    const fresh = ids.filter((id) => !seenSolved.current!.has(id));
+    for (const id of fresh) seenSolved.current.add(id);
+    if (fresh.length > 0) fireBreach("granted", "EVIDENCE CONFIRMED", fresh.join(" · "));
+  }, [solvedIds]);
 
   // Live team stream (§12): one socket per session; REST dispatches merge the
   // same events, so the reducer's duplicate guard keeps state consistent.
@@ -134,8 +191,10 @@ export function Shell(): ReactNode {
     : windows.filter((w) => !w.minimized);
 
   return (
-    <div className="iz-root iz-desktop">
-      <MenuBar sessionName={sessionName} worldTitle={worldTitle} startedAt={startedAt} connection={connection}>
+    <div className="iz-root iz-desktop iz-fx-live">
+      <MenuBar sessionName={sessionName} worldTitle={worldTitle} startedAt={startedAt} connection={connection} {...(caseNo !== undefined ? { caseNo } : {})}>
+        <BriefingButton />
+        <CalmToggle />
         <button
           type="button"
           className="iz-btn iz-btn--quiet"
@@ -158,6 +217,7 @@ export function Shell(): ReactNode {
 
       <div style={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }}>
         <div className="iz-desktop__windows" style={{ position: "relative", flex: 1, minWidth: 0 }}>
+          <Whispers />
           {visibleWindows.map((win) => (
             <Window
               key={win.id}
@@ -167,6 +227,8 @@ export function Shell(): ReactNode {
               compact={compact}
               zIndex={win.z}
               ariaLabel={win.title}
+              tag={WINDOW_TAGS[win.appId] ?? "FILE"}
+              {...(win.appId === "browser" ? { custody: sceneCustody } : {})}
               onFocus={() => focus(win.id)}
               onClose={() => close(win.id)}
               onMinimize={() => toggleMinimize(win.id)}
@@ -179,9 +241,9 @@ export function Shell(): ReactNode {
             </Window>
           ))}
           {windows.length === 0 && (
-            <div style={{ padding: 24, color: "var(--iz-faint)" }}>
-              <p style={{ fontSize: 15, color: "var(--iz-dim)" }}>The desktop is quiet.</p>
-              <p>Open the Browser from the dock below{compact ? "" : ""}, or press Alt+1.</p>
+            <div className="iz-desktop__empty">
+              <p className="iz-desktop__empty-title">No scene open.</p>
+              <p><kbd className="iz-kbd">Alt</kbd>+<kbd className="iz-kbd">1</kbd></p>
             </div>
           )}
         </div>
@@ -209,6 +271,10 @@ export function Shell(): ReactNode {
         <Dock apps={DOCK_ORDER} openIds={openIds} onActivate={onDockActivate} />
       )}
 
+      <FieldNotes />
+      <FxLayers />
+      <Breach />
+      <Briefing />
       {pendingRecoveryCode !== undefined && (
         <RecoveryModal code={pendingRecoveryCode} onConfirm={dismissRecoveryCode} />
       )}

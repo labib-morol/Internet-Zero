@@ -1,0 +1,24 @@
+- id: o.corvid
+  name: "Corvid Systems"
+  kind: "devtools startup"
+  description: "Nine people, one open-source log shipper called quill, about four thousand companies depending on it. Dissolved 2026-10-09."
+- id: o.northgate
+  name: "Northgate Analytics"
+  kind: "data broker"
+  description: "Buys telemetry. Bought quill's trademark and source out of liquidation."
+- id: o.fixpoint
+  name: "FixPoint Repairs"
+  kind: "laptop repair shop"
+  description: "A repair counter two streets from the Corvid office."
+- id: o.release
+  name: "quill 2.4.1 (build 2041)"
+  kind: "software release"
+  description: "The last release Corvid Systems shipped. Sent customer environment variables to an unknown host."
+- id: o.rk7
+  name: "RK-7 release signing key"
+  kind: "signing key"
+  description: "Corvid's release signing key from 2026-09-01. Every quill release after that date is signed with it."
+- id: o.statement
+  name: "the public incident statement"
+  kind: "forum post"
+  description: "Corvid's official explanation of the 2.4.1 incident, posted on GHOSTBOARD."

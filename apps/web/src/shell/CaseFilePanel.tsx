@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { CaseFileResponse } from "@iz/schema";
-import { announce, useSessionStore } from "@iz/ui";
+import { Stamp, announce, caseNumber, exhibits, fireBreach, useSessionStore, type Exhibit } from "@iz/ui";
+import { useArtifactTitle } from "../notebook/titles.js";
 import { fetchCaseFile } from "../services/case/case-api.js";
 
 /**
@@ -20,6 +21,10 @@ import { fetchCaseFile } from "../services/case/case-api.js";
  */
 
 type Feedback = { kind: "ok" | "bad"; text: string };
+type OpenGate = CaseFileResponse["openGates"][number];
+
+/** Titles of gates seen open this session, so solved ones keep a readable name. */
+const knownGateTitles = new Map<string, string>();
 
 interface HintView {
   tier: 1 | 2 | 3;
@@ -27,12 +32,19 @@ interface HintView {
   cost: number;
 }
 
-export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
+export function CaseFilePanel({ onClose, initialCase }: {
+  onClose: () => void;
+  /** Pre-loaded case data (static previews and tests); the panel still refreshes from the server. */
+  initialCase?: CaseFileResponse;
+}): ReactNode {
   const state = useSessionStore((s) => s.state);
   const world = useSessionStore((s) => s.world);
   const dispatch = useSessionStore((s) => s.dispatch);
 
-  const [caseData, setCaseData] = useState<CaseFileResponse | undefined>(undefined);
+  const [caseData, setCaseData] = useState<CaseFileResponse | undefined>(() => {
+    for (const gate of [...(initialCase?.openGates ?? []), ...(initialCase?.solvedGates ?? [])]) knownGateTitles.set(gate.gateId, gate.title);
+    return initialCase;
+  });
   const [caseError, setCaseError] = useState<string | undefined>(undefined);
   const [caseLoading, setCaseLoading] = useState(false);
 
@@ -50,6 +62,7 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
     setCaseLoading(true);
     try {
       const data = await fetchCaseFile();
+      for (const gate of [...(data.openGates ?? []), ...(data.solvedGates ?? [])]) knownGateTitles.set(gate.gateId, gate.title);
       setCaseData(data);
       setCaseError(undefined);
     } catch (error) {
@@ -64,6 +77,30 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
   useEffect(() => {
     void loadCase();
   }, [loadCase, solvedCount, score]);
+
+  // Hints the team already paid for are re-read for free (a reload or a
+  // teammate never loses them): fetch any tier we have not shown yet.
+  const hintsUsed = state?.hintsUsed;
+  useEffect(() => {
+    if (caseData === undefined || hintsUsed === undefined) return;
+    for (const gate of caseData.openGates) {
+      const used = hintsUsed[gate.gateId] ?? 0;
+      for (let tier = 1; tier <= used; tier += 1) {
+        if ((hints[gate.gateId] ?? []).some((h) => h.tier === tier)) continue;
+        void dispatch({ type: "requestHint", gateId: gate.gateId, tier: tier as 1 | 2 | 3 }).then((response) => {
+          const result = response.result as { text?: string; tier?: number } | undefined;
+          if (response.rejection !== undefined || result?.text === undefined) return;
+          const paid = gate.hints.find((h) => h.tier === tier)?.cost ?? 0;
+          setHints((h) => {
+            const existing = h[gate.gateId] ?? [];
+            if (existing.some((x) => x.tier === tier)) return h;
+            return { ...h, [gate.gateId]: [...existing, { tier: tier as 1 | 2 | 3, text: result.text!, cost: paid }].sort((a, b) => a.tier - b.tier) };
+          });
+        });
+      }
+    }
+    // Runs when the case data or the paid tiers change; `hints` is read, not a trigger.
+  }, [caseData, hintsUsed]);
 
   if (state === undefined) {
     return (
@@ -95,6 +132,9 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
     setAnswers((a) => ({ ...a, [gateId]: "" }));
     if (response.rejection !== undefined) {
       const retry = response.rejection.retryAfterSeconds;
+      if (response.rejection.code === "invalid_input" || response.rejection.code === "rate_limited") {
+        fireBreach("denied", response.rejection.code === "rate_limited" ? "LOCKED OUT" : "WRONG KEY", retry !== undefined ? `retry in ${retry}s` : undefined);
+      }
       setGateFeedback((f) => ({
         ...f,
         [gateId]: {
@@ -105,7 +145,7 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
       return;
     }
     setGateFeedback((f) => ({ ...f, [gateId]: { kind: "ok", text: "Correct — gate solved." } }));
-    announce(`Gate solved: ${gateId}.`);
+    announce(`Gate solved: ${knownGateTitles.get(gateId) ?? gateId}.`);
     void loadCase();
   };
 
@@ -145,9 +185,11 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
         ...f,
         [`${reportId}:${groupId}`]: { kind: "bad", text: "Not accepted — one or more fields are incorrect." },
       }));
+      fireBreach("denied", "REPORT REJECTED");
       return;
     }
     setReportFeedback((f) => ({ ...f, [`${reportId}:${groupId}`]: { kind: "ok", text: "Group accepted." } }));
+    fireBreach("granted", "FILED", `report ${reportId} · group ${groupId}`);
     announce(`Report group accepted: ${groupId}.`);
     void loadCase();
   };
@@ -169,23 +211,36 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
   return (
     <aside className="iz-casefile" aria-label="Case file">
       <div className="iz-casefile__head">
+        <p className="iz-casefile__caseno">CASE No. {caseNumber(state.worldId, state.teamId, state.startedAt)}</p>
         <h2 className="iz-casefile__title">CASE FILE</h2>
-        <p style={{ margin: 0, fontSize: 12, color: "var(--iz-faint)" }}>
-          {world?.title ?? state.worldId}
-        </p>
+        <p className="iz-casefile__world">{world?.title ?? state.worldId}</p>
+        <p className="iz-casefile__opened">Opened {state.startedAt.slice(0, 10)}</p>
+        <Stamp>CONFIDENTIAL</Stamp>
       </div>
 
-      <div className="iz-casefile__section">
-        <p className="iz-casefile__label">Score</p>
-        <p style={{ margin: 0, fontFamily: "var(--iz-font-mono)", fontSize: 22, fontWeight: 700 }} aria-live="polite">
-          {state.score}
-        </p>
+      <div className="iz-casefile__section iz-casefile__stats">
+        <div>
+          <p className="iz-casefile__label">Score</p>
+          <p className="iz-casefile__score" aria-live="polite">
+            {state.score}
+          </p>
+        </div>
+        <div>
+          <p className="iz-casefile__label">Findings</p>
+          <p className="iz-casefile__score iz-casefile__score--dim">{solved.length}</p>
+        </div>
+        <div>
+          <p className="iz-casefile__label">Exhibits</p>
+          <p className="iz-casefile__score iz-casefile__score--dim">{activeEvidence.length}</p>
+        </div>
       </div>
+
+      <EvidenceLocker items={exhibits(state)} />
 
       <div className="iz-casefile__section">
         <div className="iz-casefile__gatehead">
           <p className="iz-casefile__label" style={{ margin: 0 }}>
-            Open gates ({openGates.length})
+            Open questions ({openGates.length})
           </p>
           <button
             type="button"
@@ -226,7 +281,7 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
         <p className="iz-casefile__label">Open reports</p>
         {reports.length === 0 ? (
           <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>
-            No report forms are available yet.
+            None yet.
           </p>
         ) : (
           reports.map((report) => {
@@ -236,8 +291,9 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
               <div key={report.reportId} style={{ marginBottom: 10 }}>
                 <p style={{ margin: "0 0 4px", fontSize: 12.5, fontWeight: 600 }}>{report.title}</p>
                 {accepted.length > 0 && (
-                  <p style={{ margin: "0 0 4px", fontSize: 11.5, color: "var(--iz-ok)" }}>
-                    Accepted: {accepted.join(", ")}
+                  <p className="iz-casefile__filed">
+                    <Stamp tone="blue">FILED</Stamp>
+                    <span>Accepted: {accepted.join(", ")}</span>
                   </p>
                 )}
                 {openGroups.length === 0 ? (
@@ -305,16 +361,19 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
       </div>
 
       <div className="iz-casefile__section">
-        <p className="iz-casefile__label">Solved gates ({solved.length})</p>
+        <p className="iz-casefile__label">Confirmed findings ({solved.length})</p>
         {solved.length === 0 ? (
           <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>
-            None yet. Gates open as you find evidence and answer questions.
+            None yet.
           </p>
         ) : (
           <ul className="iz-casefile__list">
             {solved.map(([id, solve]) => (
-              <li key={id}>
-                <span>{id}</span>
+              <li key={id} className="iz-casefile__solved">
+                <span>
+                  {knownGateTitles.has(id) && <span className="iz-casefile__solved-title">{knownGateTitles.get(id)} </span>}
+                  <span>{id}</span>
+                </span>
                 <span>{solve.at.slice(11, 16)}</span>
               </li>
             ))}
@@ -328,7 +387,7 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
           <ul className="iz-casefile__list">
             {attempted.map((id) => (
               <li key={id}>
-                <span>{id}</span>
+                <span>{knownGateTitles.get(id) ?? id}</span>
                 <span>{state.attempts[id]?.length ?? 0} tries</span>
               </li>
             ))}
@@ -339,12 +398,12 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
       <div className="iz-casefile__section">
         <p className="iz-casefile__label">Hints used</p>
         {Object.keys(state.hintsUsed).length === 0 ? (
-          <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>None. Hints cost score.</p>
+          <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>None.</p>
         ) : (
           <ul className="iz-casefile__list">
             {Object.entries(state.hintsUsed).map(([gateId, tier]) => (
               <li key={gateId}>
-                <span>{gateId}</span>
+                <span>{knownGateTitles.get(gateId) ?? gateId}</span>
                 <span>tier {tier}</span>
               </li>
             ))}
@@ -352,14 +411,6 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
         )}
       </div>
 
-      <div className="iz-casefile__section">
-        <p className="iz-casefile__label">Evidence</p>
-        <p style={{ margin: 0, fontSize: 12.5, color: "var(--iz-dim)" }}>
-          {activeEvidence.length} item{activeEvidence.length === 1 ? "" : "s"} active
-          {Object.values(state.evidence).length !== activeEvidence.length &&
-            ` · ${Object.values(state.evidence).length - activeEvidence.length} archived`}
-        </p>
-      </div>
 
       <div className="iz-casefile__section" style={{ marginTop: "auto" }}>
         <button type="button" className="iz-btn iz-btn--quiet" onClick={onClose} aria-label="Close case file panel">
@@ -371,7 +422,7 @@ export function CaseFilePanel({ onClose }: { onClose: () => void }): ReactNode {
 }
 
 function OpenGateCard({ gate, answer, onAnswer, onSubmit, feedback, hints, usedTier, onRequestHint }: {
-  gate: { gateId: string; title: string };
+  gate: OpenGate;
   answer: string;
   onAnswer: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
@@ -381,40 +432,73 @@ function OpenGateCard({ gate, answer, onAnswer, onSubmit, feedback, hints, usedT
   onRequestHint: (tier: 1 | 2 | 3) => void;
 }): ReactNode {
   const nextTier = (usedTier + 1) as 1 | 2 | 3;
-  const canRequest = usedTier < 3;
+  const nextCost = gate.hints.find((h) => h.tier === nextTier)?.cost;
+  const canRequest = usedTier < 3 && (gate.hints.length === 0 || nextCost !== undefined);
+  // How a question closes, as a short icon chip; the full sentence is its accessible name.
+  const how: Record<OpenGate["kind"], { short: string; long: string; icon: ReactNode }> = {
+    answer: { short: "answer", long: "Type the answer when you have it.", icon: <path d="M2 5h12v6H2z M4.5 8h1 M7.5 8h1 M10.5 8h1" /> },
+    evidenceSet: {
+      short: "bag + link",
+      long: "Opens by itself once the right evidence is bagged, and linked on the board when the question asks for a link.",
+      icon: <path d="M3 4h10l-1 9H4z M5.5 4V2.5h5V4 M5 7.5h6" />,
+    },
+    report: { short: "file report", long: "Opens when you file the report below.", icon: <path d="M4 2h6l3 3v9H4z M6 8h5 M6 11h5" /> },
+    terminal: {
+      short: gate.host ?? "terminal",
+      long: gate.host !== undefined ? `Opens when you read the right file on ${gate.host}.` : "Opens when you read the right file on a node.",
+      icon: <path d="M2 3h12v10H2z M4.5 6.5l2 1.5-2 1.5 M8 10h3.5" />,
+    },
+  };
   return (
-    <div style={{ borderTop: "1px solid var(--iz-line)", paddingTop: 8, marginTop: 8 }}>
-      <p style={{ margin: "0 0 4px", fontSize: 12.5, fontWeight: 600 }}>{gate.title}</p>
-      <p style={{ margin: "0 0 6px", fontFamily: "var(--iz-font-mono)", fontSize: 11, color: "var(--iz-faint)" }}>{gate.gateId}</p>
-      <form className="iz-caseform" onSubmit={onSubmit} aria-label={`Answer gate ${gate.title}`}>
-        <div className="iz-caseform__row">
-          <input
-            className="iz-input"
-            value={answer}
-            onChange={(e) => onAnswer(e.target.value)}
-            placeholder="your answer"
-            aria-label={`Answer for ${gate.title}`}
-            autoComplete="off"
-          />
-          <button type="submit" className="iz-btn" style={{ padding: "3px 12px", fontSize: 12.5 }}>
-            Answer
-          </button>
-        </div>
-        {feedback !== undefined && (
-          <p className={`iz-caseform__feedback ${feedback.kind === "ok" ? "iz-caseform__feedback--ok" : "iz-caseform__feedback--bad"}`} role="status">
-            {feedback.text}
-          </p>
-        )}
-      </form>
+    <div className={`iz-gatecard iz-gatecard--${gate.kind}`}>
+      <p className="iz-gatecard__title">{gate.title}</p>
+      <p className="iz-gatecard__id">{gate.gateId}</p>
+      {gate.prompt !== undefined && <p className="iz-gatecard__prompt">{gate.prompt}</p>}
+      <p className="iz-gatecard__how" aria-label={how[gate.kind].long} title={how[gate.kind].long}>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+          {how[gate.kind].icon}
+        </svg>
+        <span aria-hidden="true">{how[gate.kind].short}</span>
+      </p>
+      {gate.kind === "answer" && (
+        <form className="iz-caseform" onSubmit={onSubmit} aria-label={`Answer gate ${gate.title}`}>
+          <div className="iz-caseform__row">
+            <input
+              className="iz-input"
+              value={answer}
+              onChange={(e) => onAnswer(e.target.value)}
+              placeholder="your answer"
+              aria-label={`Answer for ${gate.title}`}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <button type="submit" className="iz-btn" style={{ padding: "4px 12px", fontSize: 12.5 }}>
+              Answer
+            </button>
+          </div>
+        </form>
+      )}
+      {feedback !== undefined && (
+        <p className={`iz-caseform__feedback ${feedback.kind === "ok" ? "iz-caseform__feedback--ok" : "iz-caseform__feedback--bad"}`} role="status">
+          {feedback.text}
+        </p>
+      )}
       {canRequest && (
-        <button
-          type="button"
-          className="iz-btn iz-btn--quiet"
-          style={{ padding: "2px 8px", fontSize: 11.5 }}
-          onClick={() => onRequestHint(nextTier)}
-        >
-          Request hint (tier {nextTier})
-        </button>
+        <div className="iz-gatecard__hintrow">
+          <button
+            type="button"
+            className="iz-btn iz-btn--quiet iz-hintbtn"
+            aria-label={`Request hint (tier ${nextTier})`}
+            title={nextCost !== undefined ? `Hint ${nextTier} of 3 costs ${nextCost} points` : `Hint ${nextTier} of 3`}
+            onClick={() => onRequestHint(nextTier)}
+          >
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <path d="M8 1.8a4.2 4.2 0 0 0-2.4 7.6V11h4.8V9.4A4.2 4.2 0 0 0 8 1.8Z M6 13.5h4" />
+            </svg>
+            <span aria-hidden="true">hint {nextTier}</span>
+          </button>
+          {nextCost !== undefined && <span className="iz-gatecard__cost">−{nextCost}</span>}
+        </div>
       )}
       {hints.map((hint) => (
         <p key={hint.tier} className="iz-caseform__hint">
@@ -425,5 +509,39 @@ function OpenGateCard({ gate, answer, onAnswer, onSubmit, feedback, hints, usedT
         </p>
       ))}
     </div>
+  );
+}
+
+/** Bagged evidence, by exhibit number: the locker every teammate shares. */
+function EvidenceLocker({ items }: { items: Exhibit[] }): ReactNode {
+  return (
+    <div className="iz-casefile__section">
+      <p className="iz-casefile__label">Evidence locker ({items.length})</p>
+      {items.length === 0 ? (
+        <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>
+          Empty. Bag pages, mail and files you find.
+        </p>
+      ) : (
+        <ol className="iz-locker" aria-label="Evidence locker">
+          {items.map((item) => (
+            <ExhibitRow key={item.evidenceId} item={item} />
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function ExhibitRow({ item }: { item: Exhibit }): ReactNode {
+  const title = useArtifactTitle(item.host, item.path, item.artifactId);
+  return (
+    <li className="iz-locker__item">
+      <span className="iz-locker__tag">{item.label}</span>
+      <span className="iz-locker__what">{title ?? item.artifactId}</span>
+      <span className="iz-locker__where">
+        {item.service} · {item.host}
+        {item.path} · bagged {item.collectedAt.slice(11, 16)}
+      </span>
+    </li>
   );
 }

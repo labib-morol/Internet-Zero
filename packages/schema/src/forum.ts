@@ -2,6 +2,10 @@ import { z } from "zod";
 import { Id, IsoTime } from "./primitives.js";
 
 /** GHOSTBOARD source (§10.7): boards, threads, posts with edits/tombstones. */
+/**
+ * One EARLIER revision of a post: `body` is how the post read until it was
+ * edited at `at`. A post's own `body` is its current text. List oldest first.
+ */
 export const ForumPostEdit = z.strictObject({ at: IsoTime, body: z.string() });
 export type ForumPostEdit = z.infer<typeof ForumPostEdit>;
 

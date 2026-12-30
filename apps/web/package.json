@@ -7,11 +7,15 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
     "typecheck": "tsc -p tsconfig.test.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "preview:static": "node preview/build.mjs"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-mono": "5.3.0",
-    "@fontsource/inter": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@fontsource/rubik-glitch": "5.3.1",
+    "@fontsource/space-grotesk": "5.3.1",
+    "@fontsource/special-elite": "5.3.1",
+    "@fontsource/vt323": "5.3.1",
     "@iz/schema": "workspace:*",
     "@iz/ui": "workspace:*",
     "@tanstack/react-query": "5.105.1",

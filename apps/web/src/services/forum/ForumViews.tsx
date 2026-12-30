@@ -1,12 +1,12 @@
 import { type ReactNode } from "react";
 import type { Collectible, ForumView, SafeNode } from "@iz/schema";
 import { SafeAst } from "@iz/ui";
-import { EmptyNote, GameLink, IdentityChip, ServiceFrame, shortDate } from "../shared/chrome.js";
+import { CollectButton, EmptyNote, GameLink, IdentityChip, ServiceFrame, shortDate } from "../shared/chrome.js";
 
 /**
- * GHOSTBOARD UI (§10.7): board list, board threads, thread posts. Deleted
- * posts render as tombstones; edits show an edit counter, never the history
- * text (that is a separate artifact when the world authors one).
+ * GHOSTBOARD UI (§10.7): board list, board threads, thread posts and a post's
+ * edit history. Deleted posts render as tombstones. An edited post links to
+ * its earlier revisions: what someone wrote first is often the evidence.
  */
 
 export interface ForumPageProps {
@@ -16,7 +16,8 @@ export interface ForumPageProps {
   onCollect: (artifactId: string, label?: string) => void;
 }
 
-export function ForumPage({ view, host }: ForumPageProps): ReactNode {
+export function ForumPage({ view, host, collectibles, onCollect }: ForumPageProps): ReactNode {
+  const collectible = (artifactId: string) => collectibles.find((c) => c.artifactId === artifactId);
   switch (view.view) {
     case "forum-board-list":
       return (
@@ -85,8 +86,15 @@ export function ForumPage({ view, host }: ForumPageProps): ReactNode {
               <p className="iz-nb__chips">
                 <IdentityChip identity={post.author} />
                 <time dateTime={post.at}>{shortDate(post.at)}</time>
-                {post.edits > 0 && <span className="iz-chip">edited ×{post.edits}</span>}
+                {post.edits > 0 && (
+                  <GameLink host={host} path={`/${view.boardId}/${view.threadId}/${post.artifactId}/history`} ariaLabel={`Edit history of the post by ${post.author.displayName}`}>
+                    edited ×{post.edits}: view history
+                  </GameLink>
+                )}
                 {post.deleted && <span className="iz-chip">deleted</span>}
+                {collectible(post.artifactId) !== undefined && (
+                  <CollectButton artifactId={post.artifactId} label={collectible(post.artifactId)!.label} onCollect={onCollect} />
+                )}
               </p>
               {post.deleted ? (
                 <p className="iz-nb__note-text" style={{ color: "var(--iz-faint)" }}>[post deleted]</p>
@@ -95,6 +103,37 @@ export function ForumPage({ view, host }: ForumPageProps): ReactNode {
               )}
             </article>
           ))}
+        </ServiceFrame>
+      );
+    case "forum-post-history":
+      return (
+        <ServiceFrame
+          brand="GHOSTBOARD"
+          host={host}
+          crumbs={[{ label: "boards", path: "/" }, { label: view.threadTitle, path: `/${view.boardId}/${view.threadId}` }, { label: "history" }]}
+          {...(collectible(view.artifactId) !== undefined
+            ? { collect: { artifactId: view.artifactId, label: collectible(view.artifactId)!.label, onCollect } }
+            : {})}
+        >
+          <h1 style={{ marginTop: 4 }}>Edit history</h1>
+          <p className="iz-svc-meta">
+            Post by <IdentityChip identity={view.author} /> in “{view.threadTitle}”. Oldest revision first.
+          </p>
+          {view.revisions.map((rev, i) => (
+            <article key={`${rev.at}-${i}`} className="iz-nb__doc iz-forum__revision">
+              <p className="iz-nb__chips">
+                <span className="iz-chip">revision {i + 1}</span>
+                <span>replaced <time dateTime={rev.at}>{shortDate(rev.at)}</time></span>
+              </p>
+              <SafeAst node={rev.ast as SafeNode} />
+            </article>
+          ))}
+          <article className="iz-nb__doc">
+            <p className="iz-nb__chips">
+              <span className="iz-chip">current</span>
+            </p>
+            <SafeAst node={view.current.ast as SafeNode} />
+          </article>
         </ServiceFrame>
       );
   }

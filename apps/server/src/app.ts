@@ -14,7 +14,7 @@ import { broadcastToTeam, createRooms, registerWebsocket } from "./ws.js";
 import type { AppContext } from "./app-context.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerSessionRoutes } from "./routes/sessions.js";
-import { registerWorldsRoutes } from "./routes/worlds.js";
+import { registerCatalogRoute, registerWorldsRoutes } from "./routes/worlds.js";
 import { registerStateRoutes } from "./routes/state.js";
 import { registerActionRoutes } from "./routes/actions.js";
 import { registerViewRoutes } from "./routes/views.js";
@@ -63,6 +63,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
 
   const app = fastify({
     bodyLimit: REST_BODY_LIMIT,
+    // Without this, every player behind a PaaS proxy shares one rate-limit bucket.
+    trustProxy: (_address: string, hop: number) => hop < config.trustProxy,
     genReqId: () => randomUUID(),
     logger: {
       level: config.logLevel,
@@ -105,6 +107,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
 
   registerHealthRoutes(app, ctx, expectedMigrations);
   registerSessionRoutes(app, ctx);
+  registerCatalogRoute(app, ctx);
 
   // Guarded subtree: everything under /api except session creation requires a
   // valid session (cookie or Bearer token).

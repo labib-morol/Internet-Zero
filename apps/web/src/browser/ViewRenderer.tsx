@@ -68,6 +68,7 @@ function ViewBody({ view, host, collectibles, onCollect }: {
     case "issue-detail":
     case "user-profile":
       return <ForgePage view={view} host={host} collectibles={collectibles} onCollect={onCollect} />;
+    case "mail-directory":
     case "mailbox":
     case "thread":
     case "message":
@@ -80,6 +81,7 @@ function ViewBody({ view, host, collectibles, onCollect }: {
     case "forum-board-list":
     case "forum-board":
     case "forum-thread":
+    case "forum-post-history":
       return <ForumPage view={view} host={host} collectibles={collectibles} onCollect={onCollect} />;
     default:
       return <NoRendererYet />;

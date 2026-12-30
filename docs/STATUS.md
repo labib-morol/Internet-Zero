@@ -1,8 +1,39 @@
 # STATUS — INTRANET ZERO
 
-Last updated: 2026-11-02 (progress checkpoint after M1 UI integration).
+Last updated: 2026-12-29 (review and redesign pass, branch `fix/project-thread-m9dyi7`).
 
-## Latest verification checkpoint
+## 2026-12-29 checkpoint: review, fixes, redesign, second case
+
+Environment: Linux container, Node 22.24, pnpm 12, Postgres 16 started locally
+(no Docker daemon, no browser binaries; the Playwright download host is blocked
+there on purpose).
+
+- `pnpm build` passed (Vite still warns the client bundle is over 500 kB).
+- `pnpm lint`, `pnpm typecheck` passed.
+- `pnpm run worlds:build` compiles both public cases with zero warnings.
+- `pnpm test` with `DATABASE_URL` set: 368 passed, none skipped (schema 54,
+  terminal 24, runtime 71, mcp 1, services 21, compiler 23, ui 36, server 49 with
+  Postgres, web 89).
+- `pnpm run test:integration`: 64 passed, including headless playthroughs of both
+  cases and the leak sweep over both (forum views included).
+- Server smoke: `/readyz` ready with 2 bundles; "The Last Release" played over REST
+  through the build-node terminal.
+- **Not run:** Playwright e2e and axe (`pnpm exec playwright test`), Docker image
+  build, `docker compose`. Re-run these on a machine with a browser before merging.
+- Visual review: `pnpm --filter @iz/web preview:static` renders the real components
+  to static pages (see `apps/web/preview/README.md`).
+- Push to GitHub refused (403): the Claude GitHub App is not installed on the
+  repository. Commits are local on the branch.
+
+2026-12-30: briefing, field notes and motion pass (D33); ui 38, web 92, server 49, integration 64.
+2026-12-30: case-room pass (D32) after owner feedback; same battery re-run, all green
+(ui 38, web 89, server 49, integration 64).
+
+What changed: see `docs/DECISIONS.md` D27–D33 and `docs/PLAN.md` (December section).
+
+---
+
+## Earlier checkpoint (2026-11-02)
 
 - `pnpm build` — passed; Vite warns that the frontend bundle exceeds 500 kB.
 - `pnpm lint` — passed.

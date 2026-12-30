@@ -18,3 +18,18 @@ Runtime dependencies and their licenses are pinned in `package.json` files and t
 pnpm lockfile; notable non-MIT entries: drizzle-orm (Apache-2.0),
 @playwright/test (Apache-2.0), `yaml` (ISC), `postgres` driver not used (see
 DECISIONS D6).
+
+## Fonts (self-hosted, bundled by the web app)
+
+Installed from npm as `@fontsource/*` 5.3.1 and served from our own origin (no
+font CDN). Recorded 2026-12-29. Each package ships the font's own `LICENSE`.
+
+| Family | Package | License |
+| --- | --- | --- |
+| Space Grotesk (UI text) | `@fontsource/space-grotesk` | SIL OFL 1.1 |
+| JetBrains Mono (code, terminal) | `@fontsource/jetbrains-mono` | SIL OFL 1.1 |
+| VT323 (CRT labels) | `@fontsource/vt323` | SIL OFL 1.1 |
+| Rubik Glitch (display titles) | `@fontsource/rubik-glitch` | SIL OFL 1.1 |
+| Special Elite (typed case files) | `@fontsource/special-elite` | Apache-2.0 |
+
+Inter and IBM Plex Mono were removed in the same change.

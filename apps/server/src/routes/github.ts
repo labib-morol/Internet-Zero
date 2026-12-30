@@ -122,12 +122,12 @@ export function registerGithubRoutes(app: FastifyInstance, ctx: AppContext): voi
 /** GitHub users rejoin their most recent team membership (v1: single team). */
 async function findTeamForGithubUser(ctx: AppContext, userId: string): Promise<string | null> {
   const { teamMembers } = await import("../db/schema.js");
-  const { asc } = await import("drizzle-orm");
+  const { desc } = await import("drizzle-orm");
   const rows = await ctx.db
     .select({ teamId: teamMembers.teamId })
     .from(teamMembers)
     .where(eq(teamMembers.userId, userId))
-    .orderBy(asc(teamMembers.joinedAt))
+    .orderBy(desc(teamMembers.joinedAt))
     .limit(1);
   return rows[0]?.teamId ?? null;
 }

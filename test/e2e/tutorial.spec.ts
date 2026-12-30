@@ -6,6 +6,8 @@ async function startTutorial(page: Page) {
   await page.getByRole('button', { name: 'Open the case', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Save your recovery code' })).toBeVisible();
   await page.getByRole('button', { name: "I've saved it — open the desktop" }).click();
+  // First run shows the briefing; skip it (it is covered by apps/web tests).
+  await page.getByRole('button', { name: 'Skip briefing', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'office-scripts', exact: true })).toBeVisible();
 }
 
@@ -74,6 +76,7 @@ test('keyboard-only player can complete the tutorial', async ({ page }) => {
   const activate = async (locator: ReturnType<Page['getByRole']>) => { await locator.focus(); await locator.press('Enter'); };
   await activate(page.getByRole('button', { name: 'Open the case', exact: true }));
   await activate(page.getByRole('button', { name: "I've saved it — open the desktop" }));
+  await page.keyboard.press('Escape'); // skip the first-run briefing
   await expect(page.getByRole('heading', { name: 'office-scripts', exact: true })).toBeVisible();
   const cat = /^([A-Za-z]+),/.exec(await page.getByRole('blockquote').innerText())?.[1];
   await activate(page.getByRole('link', { name: 'files', exact: true }));

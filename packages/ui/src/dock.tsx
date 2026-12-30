@@ -32,7 +32,7 @@ export function Dock({ apps, openIds, onActivate }: DockProps): ReactNode {
               onClick={() => onActivate(app.id)}
             >
               <DockGlyph id={app.id} />
-              {app.label}
+              <span className="iz-dock__label">{app.label}</span>
             </button>
           </li>
         ))}

@@ -76,6 +76,7 @@ export function titleFromView(view: ViewModel, artifactId: string): string | und
         : undefined;
     case "user-profile":
       return view.artifactId === artifactId ? (view.name ?? view.login) : undefined;
+    case "mail-directory":
     case "mailbox":
       return undefined; // a mailbox page holds many messages; no per-artifact title
     case "thread":
@@ -89,6 +90,12 @@ export function titleFromView(view: ViewModel, artifactId: string): string | und
     case "archive-document":
       return view.doc.id === artifactId ? view.doc.title : undefined;
     case "terminal":
+      return undefined;
+    case "forum-thread":
+      return view.posts.some((p) => p.artifactId === artifactId) ? view.title : undefined;
+    case "forum-post-history":
+      return view.artifactId === artifactId ? `${view.threadTitle} (edit history)` : undefined;
+    default:
       return undefined;
   }
 }

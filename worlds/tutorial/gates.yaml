@@ -2,6 +2,7 @@
 # requires clauses: mail needs g.first-commit, the printer node needs g.mailbox.
 - id: g.first-commit
   title: "First Find"
+  prompt: "Someone changed the printer's admin passphrase on their last day. Find that commit and collect it as evidence."
   check:
     kind: evidenceSet
     mustCollect: [a.47e5a182496203c773d6f8ee9162ec549974865f]   # Rowan's rotation commit
@@ -9,6 +10,7 @@
   score: 100
 - id: g.mailbox
   title: "The Mailbox"
+  prompt: "Rowan left a hint instead of the passphrase. File the report: who holds the hint, and what kind of clue is it?"
   requires: { gateSolved: g.first-commit }
   check:
     kind: report
@@ -16,6 +18,7 @@
   score: 100
 - id: g.printer
   title: "The Printer Node"
+  prompt: "Work out the printer's new admin passphrase and enter it."
   requires: { gateSolved: g.mailbox }
   check:
     kind: answer

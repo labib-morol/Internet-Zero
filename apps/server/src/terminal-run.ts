@@ -57,19 +57,15 @@ function forgeIndex(bundle: WorldBundle): ForgeRepoIndex[] {
   }));
 }
 
-/** `verify <name>`: match a signed commit artifact by id/sha prefix. */
+/** `verify <sha>`: a full commit sha, a unique sha prefix (7+ hex chars) or the artifact id. */
 function verifier(bundle: WorldBundle) {
   return (name: string): { valid: boolean; fingerprint: string; keyId: string } | undefined => {
-    for (const artifact of bundle.artifacts) {
-      if (artifact.kind !== "commit") continue;
-      const sha = artifact.id.replace(/^a\./, "");
-      if (!artifact.id.includes(name) && !sha.startsWith(name)) continue;
-      const signature = findSignatureNode(artifact.ast);
-      if (signature !== undefined) {
-        return { valid: signature.valid, fingerprint: signature.fingerprint, keyId: signature.keyId };
-      }
-    }
-    return undefined;
+    const needle = name.trim().toLowerCase().replace(/^a\./, "");
+    if (!/^[0-9a-f]{7,40}$/.test(needle)) return undefined;
+    const matches = bundle.artifacts.filter((a) => a.kind === "commit" && a.id.replace(/^a\./, "").startsWith(needle));
+    if (matches.length !== 1) return undefined;
+    const signature = findSignatureNode(matches[0]!.ast);
+    return signature === undefined ? undefined : { valid: signature.valid, fingerprint: signature.fingerprint, keyId: signature.keyId };
   };
 }
 
@@ -95,7 +91,8 @@ export function runTerminalCommand(
   cwd: string,
   line: string,
   actorUserId: string,
-  now: string
+  now: string,
+  actorKind: "human" | "agent" = "human"
 ): TerminalRunResult {
   const hostDef = bundle.world.hosts.find((h) => h.host === host);
   if (hostDef === undefined || hostDef.service !== "terminal") {
@@ -137,9 +134,11 @@ passphrase: `,
   const visibleBundle = { ...bundle, artifacts: visibleArtifacts(bundle, state, now) };
   const fs = buildWorldFs(visibleBundle, host);
   const overlay = overlayForHost(state, host);
+  const login = bundle.artifacts.find((a) => a.host === host && a.kind === "terminal-file" && typeof a.meta.login === "string")?.meta.login;
   const ctx: ExecContext = {
     host,
     user: actorUserId,
+    ...(typeof login === "string" ? { login } : {}),
     now,
     forge: forgeIndex(visibleBundle),
     verify: verifier(visibleBundle),
@@ -163,9 +162,9 @@ passphrase: `,
           content: result.overlayPatch[e.path] ?? "",
           at: now,
           by: actorUserId,
-          actorKind: "human" as const,
+          actorKind,
         }
-      : { type: "TerminalRead", host: e.host, path: e.path, at: now, by: actorUserId, actorKind: "human" as const }
+      : { type: "TerminalRead", host: e.host, path: e.path, at: now, by: actorUserId, actorKind }
   );
   return { ok: true, output: result.output, cwd: result.cwd, events };
 }

@@ -32,12 +32,20 @@
         "requires": {
           "gateSolved": "g.mailbox"
         }
+      },
+      {
+        "host": "ghostboard.pinecone.pcp",
+        "service": "forum",
+        "title": "GHOSTBOARD"
       }
     ],
     "entry": "forge.pinecone.pcp/pinecone/office-scripts",
     "reports": [
       "r.who-holds"
-    ]
+    ],
+    "difficulty": "tutorial",
+    "minutes": 15,
+    "notes": "Start here. Three steps, every service explained as you go."
   },
   "entities": [
     {
@@ -347,6 +355,109 @@
         "committerEmail": "rowan.hale@pinecone.pcp",
         "date": "2026-09-21T15:03:00Z",
         "signed": "false"
+      },
+      "collectible": true
+    },
+    {
+      "id": "a.gb-1",
+      "host": "ghostboard.pinecone.pcp",
+      "path": "b.front-desk/th.printer-woes/a.gb-1",
+      "kind": "forum-post",
+      "title": "The office printer is haunted (again) — id.odile-mail",
+      "body": "Heads up, neighbors — the office printer started refusing jobs again.\nIT volunteer is on it. Do not try the admin panel yourself; it\nlocks out after three attempts and then I have to drive downtown.",
+      "ast": {
+        "type": "root",
+        "children": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "Heads up, neighbors — the office printer started refusing jobs again.\nIT volunteer is on it. "
+              },
+              {
+                "type": "strong",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Do not"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " try the admin panel yourself; it\nlocks out after three attempts and then "
+              },
+              {
+                "type": "emphasis",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "I"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " have to drive downtown."
+              }
+            ]
+          }
+        ]
+      },
+      "meta": {
+        "board": "b.front-desk",
+        "boardName": "front desk",
+        "thread": "th.printer-woes",
+        "threadTitle": "The office printer is haunted (again)",
+        "pinned": 1,
+        "author": "id.odile-mail",
+        "at": "2026-10-31T18:12:00Z",
+        "edits": 0,
+        "deleted": 0
+      },
+      "collectible": true
+    },
+    {
+      "id": "a.gb-2",
+      "host": "ghostboard.pinecone.pcp",
+      "path": "b.front-desk/th.printer-woes/a.gb-2",
+      "kind": "forum-post",
+      "title": "The office printer is haunted (again) — id.odile-mail",
+      "body": "Update: new passphrase is set. It's two things everyone in this\nthread already knows, squished together. If you were here in 2009,\nyou can guess it. — O.",
+      "ast": {
+        "type": "root",
+        "children": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "Update: new passphrase is set. It's two things everyone in this\nthread already knows, squished together. If you were here in 2009,\nyou can guess it. — "
+              },
+              {
+                "type": "emphasis",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "O."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "meta": {
+        "board": "b.front-desk",
+        "boardName": "front desk",
+        "thread": "th.printer-woes",
+        "threadTitle": "The office printer is haunted (again)",
+        "pinned": 1,
+        "author": "id.odile-mail",
+        "at": "2026-11-01T09:40:00Z",
+        "edits": 0,
+        "deleted": 0
       },
       "collectible": true
     },
@@ -902,7 +1013,7 @@
         "defaultBranch": "main",
         "description": "Office scripts and floor notes for Pinecone Print Co. Maintained by whoever draws the short straw."
       },
-      "collectible": false
+      "collectible": true
     },
     {
       "id": "a.office-scripts.issue.1",
@@ -910,7 +1021,7 @@
       "path": "pinecone/office-scripts/issues/1",
       "kind": "issue",
       "title": "Printer web admin login stopped working",
-      "body": "Printer web admin login stopped working\nNobody can log into the front desk printer's web admin since Rowan's\nlast day. Printing still works fine — it is only the admin page.\n\nDid we lose the passphrase? The notes file in the repo does not have it.\n\nOdile Brandt: The new IT volunteer starts at nine. Leaving it with them. The hint is safe, because I already forgot I have it.",
+      "body": "Printer web admin login stopped working\nNobody can log into the front desk printer's web admin since Rowan's\nlast day. Printing still works fine — it is only the admin page.\nDid we lose the passphrase? The notes file in the repo does not have it.\nOdile Brandt: The new IT volunteer starts at nine. Leaving it with them. The hint is safe, because I already forgot I have it.",
       "ast": {
         "type": "root",
         "children": [
@@ -971,9 +1082,10 @@
         "number": 1,
         "author": "id.odile-git",
         "date": "2026-11-02T08:40:00Z",
-        "state": "open"
+        "state": "open",
+        "bodyBlocks": 2
       },
-      "collectible": false
+      "collectible": true
     },
     {
       "id": "a.printer.pinecone.pcp.etc-motd",
@@ -994,32 +1106,10 @@
       "meta": {
         "host": "printer.pinecone.pcp",
         "motd": "PINECONE PRINT CO. — front desk printer node. Authorized staff only. Passphrase required for connect.",
-        "connectGate": "g.printer"
+        "connectGate": "g.printer",
+        "completion": "terminalRead"
       },
-      "collectible": false
-    },
-    {
-      "id": "a.printer.pinecone.pcp.var-log-jobs.log",
-      "host": "printer.pinecone.pcp",
-      "path": "var/log/jobs.log",
-      "kind": "terminal-file",
-      "title": "var/log/jobs.log",
-      "body": "2026-11-02 08:12  job 4471  copier    12 pages  OK\n2026-11-02 08:31  job 4472  laser-a    2 pages  OK\n2026-11-02 08:44  job 4473  laser-a    1 page   JAM  tray 2, cleared by o.brandt\n2026-11-02 09:07  job 4474  copier    40 pages  OK\n2026-11-02 09:22  job 4475  copier     3 pages  OK\n",
-      "ast": {
-        "type": "root",
-        "children": [
-          {
-            "type": "code",
-            "value": "2026-11-02 08:12  job 4471  copier    12 pages  OK\n2026-11-02 08:31  job 4472  laser-a    2 pages  OK\n2026-11-02 08:44  job 4473  laser-a    1 page   JAM  tray 2, cleared by o.brandt\n2026-11-02 09:07  job 4474  copier    40 pages  OK\n2026-11-02 09:22  job 4475  copier     3 pages  OK\n"
-          }
-        ]
-      },
-      "meta": {
-        "host": "printer.pinecone.pcp",
-        "motd": "PINECONE PRINT CO. — front desk printer node. Authorized staff only. Passphrase required for connect.",
-        "connectGate": "g.printer"
-      },
-      "collectible": false
+      "collectible": true
     },
     {
       "id": "a.user.odile.brandt",
@@ -1036,7 +1126,7 @@
         "login": "odile.brandt",
         "deleted": "false"
       },
-      "collectible": false
+      "collectible": true
     },
     {
       "id": "a.user.rowan.hale",
@@ -1053,13 +1143,14 @@
         "login": "rowan.hale",
         "deleted": "true"
       },
-      "collectible": false
+      "collectible": true
     }
   ],
   "gates": [
     {
       "id": "g.first-commit",
       "title": "First Find",
+      "prompt": "Someone changed the printer's admin passphrase on their last day. Find that commit and collect it as evidence.",
       "check": {
         "kind": "evidenceSet",
         "mustCollect": [
@@ -1073,6 +1164,7 @@
     {
       "id": "g.mailbox",
       "title": "The Mailbox",
+      "prompt": "Rowan left a hint instead of the passphrase. File the report: who holds the hint, and what kind of clue is it?",
       "requires": {
         "gateSolved": "g.first-commit"
       },
@@ -1086,6 +1178,7 @@
     {
       "id": "g.printer",
       "title": "The Printer Node",
+      "prompt": "Work out the printer's new admin passphrase and enter it.",
       "requires": {
         "gateSolved": "g.mailbox"
       },
@@ -1119,7 +1212,7 @@
               "type": "identity",
               "fact": "f.hint-holder",
               "answerHashes": [
-                "bd38ba9d5522a3c4c7f7164a76f3833ce5d775caff3815ffd2866d69f6eb916a",
+                "3e0fad7fe912e632379a1e7f9e2d3db664d92c69db103b6e2ef8eecedecea950",
                 "e064a675cf310d5057a013311e9d21c5c22d713851a70f89e3833a4d14bc9151"
               ]
             },
@@ -1698,6 +1791,37 @@
       ]
     }
   ],
+  "forum": [
+    {
+      "id": "b.front-desk",
+      "name": "front desk",
+      "threads": [
+        {
+          "id": "th.printer-woes",
+          "title": "The office printer is haunted (again)",
+          "pinned": true,
+          "posts": [
+            {
+              "id": "a.gb-1",
+              "author": "id.odile-mail",
+              "at": "2026-10-31T18:12:00Z",
+              "body": "Heads up, neighbors — the office printer started refusing jobs again.\nIT volunteer is on it. **Do not** try the admin panel yourself; it\nlocks out after three attempts and then *I* have to drive downtown.\n",
+              "edits": [],
+              "deleted": false
+            },
+            {
+              "id": "a.gb-2",
+              "author": "id.odile-mail",
+              "at": "2026-11-01T09:40:00Z",
+              "body": "Update: new passphrase is set. It's two things everyone in this\nthread already knows, squished together. If you were here in 2009,\nyou can guess it. — *O.*\n",
+              "edits": [],
+              "deleted": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "bundleSalt": "0123456789abcdef0123456789abcdef",
-  "bundleHash": "b8379ab8d83017a378c6a3562f0681caa3d5207a4a4e151a9c10f95587bb21d8"
+  "bundleHash": "56a9574952a6a441f942aedbf4405b6090dbcf96c07a782e331fe757af523fff"
 }

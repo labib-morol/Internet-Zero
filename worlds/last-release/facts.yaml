@@ -1,0 +1,37 @@
+# Canon truth for "The Last Release". Required facts each carry a direct proof
+# and a corroborating proof on another service (proofs.yaml).
+- id: f.keyholder
+  proposition: { subject: o.rk7, predicate: heldBy, object: p.dev }
+  required: true
+  secrecy: hidden
+  note: "After the 2026-09-01 key ceremony only Dev Malhotra held the RK-7 passphrase. Direct: forge issue #88. Corroborating: the vault keyserver dump."
+- id: f.pushed-by
+  proposition: { subject: o.release, predicate: pushedBy, object: p.dev }
+  required: true
+  secrecy: hidden
+  note: "Dev built and signed 2.4.1 by hand from workstation ws-dev-04 (10.0.4.17). The git author field says Juno Park because author fields are free text. Direct: CI builds.log on the build node. Corroborating: issue #88 (if RK-7 signed it, Dev built it)."
+- id: f.push-date
+  proposition: { subject: o.release, predicate: pushedOn, object: "2026-09-18" }
+  required: true
+  secrecy: hidden
+  note: "The poisoned commit and the 2.4.1 release went out on 2026-09-18 around 02:11 UTC. Direct: the commit. Corroborating: the release announcement on GHOSTBOARD."
+- id: f.alibi
+  proposition: { subject: p.juno, predicate: laptopAt, object: o.fixpoint }
+  required: true
+  secrecy: hidden
+  note: "Juno's laptop lt-juno-02 sat in FixPoint's locked repair cage from 2026-09-15 to 2026-09-22. Direct: FixPoint's intake mail. Corroborating: CI auth.log shows the laptop's device key suspended for repair."
+- id: f.blamed
+  proposition: { subject: o.release, predicate: blamedOn, object: p.juno }
+  required: true
+  secrecy: hidden
+  note: "Corvid publicly blamed the intern. Direct: Halvard's comment on issue #91. Corroborating: the edited incident post on GHOSTBOARD."
+- id: f.rewriter
+  proposition: { subject: o.statement, predicate: rewrittenBy, object: p.halvard }
+  required: true
+  secrecy: hidden
+  note: "Halvard edited the incident post 40 minutes after posting it, replacing 'only release engineering holds RK-7' with the intern story. Direct: the post's edit history. Corroborating: Halvard's mail to Dev."
+- id: f.paid
+  proposition: { subject: o.release, predicate: paidBy, object: "Northgate Analytics" }
+  required: true
+  secrecy: hidden
+  note: "Northgate Analytics paid Dev for the fallback sink, then bought quill in the liquidation. Direct: the Northgate mail thread. Corroborating: the liquidator's report."

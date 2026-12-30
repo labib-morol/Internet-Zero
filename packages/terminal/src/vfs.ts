@@ -72,16 +72,17 @@ export function splitLines(content: string): string[] {
   return (content.endsWith("\n") ? content.slice(0, -1) : content).split("\n");
 }
 
-/** Read a file's content, honoring overlay precedence; undefined when absent.
+/** Read a file's content (world first, then overlay); undefined when absent.
  * Overlay keys may be relative (no leading slash) or absolute. */
 export function readForCommand(
   fs: VirtualFs,
   overlay: Overlay,
   path: string
 ): { found: true; content: string; fromOverlay: boolean } | { found: false } {
+  // World files win: an overlay note can never shadow world evidence.
+  if (path in fs) return { found: true, content: fs[path]!, fromOverlay: false };
   const rel = path.replace(/^\/+/, "");
   const hit = path in overlay ? path : rel in overlay ? rel : undefined;
   if (hit !== undefined) return { found: true, content: overlay[hit]!, fromOverlay: true };
-  if (path in fs) return { found: true, content: fs[path]!, fromOverlay: false };
   return { found: false };
 }

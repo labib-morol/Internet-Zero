@@ -113,13 +113,14 @@ describe("runtime authorization and replayable costs", () => {
     expect(hidden.events).toEqual([]);
   });
 
-  it("counts successful answer and report attempts from answer-free events and returns accepted status", () => {
+  it("counts a correct answer as the last attempt, a correct report group as none, and leaks no answers", () => {
     const log = startLog();
     const answer = run(fixtureBundle, log, { type: "submitAnswer", gateId: "g.welcome", answer: "lanternfish" });
     expect(answer.result.result).toEqual({ accepted: true, solved: true });
     expect(answer.state.attempts["g.welcome"]).toEqual([{ at: START, by: ACTOR.userId }]);
     const report = run(fixtureBundle, log, correctReport);
-    expect(report.state.attempts["r.case"]).toEqual([{ at: START, by: ACTOR.userId }]);
+    // A correct group must not eat the attempt budget of multi-group reports.
+    expect(report.state.attempts["r.case"]).toBeUndefined();
     const text = JSON.stringify(log);
     for (const secret of ["lanternfish", "Mira Vesper", "2026-10-31", "answerHashes", "slots"]) expect(text).not.toContain(secret);
   });
