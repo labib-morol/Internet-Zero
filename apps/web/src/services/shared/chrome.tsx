@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { IdentityRef } from "@iz/schema";
+import { exhibitFor, useSessionStore } from "@iz/ui";
 import { useBrowserStore } from "../../browser/store.js";
 
 /**
@@ -49,17 +50,33 @@ export interface CollectButtonProps {
   onCollect: (artifactId: string, label?: string) => void;
 }
 
-/** The §11.1 Collect button shown on every collectible view. */
+/**
+ * The §11.1 Collect button shown on every collectible view, worded as bagging
+ * evidence. Once the page is bagged it also shows its exhibit number.
+ */
 export function CollectButton({ artifactId, label, onCollect }: CollectButtonProps): ReactNode {
+  // A string, not an object: zustand selectors must return stable values.
+  const exhibit = useSessionStore((s) => exhibitFor(s.state, artifactId)?.label);
   return (
-    <button
-      type="button"
-      className="iz-collectbtn"
-      aria-label={`Collect evidence: ${label}`}
-      onClick={() => onCollect(artifactId, label)}
-    >
-      Collect
-    </button>
+    <span className="iz-collect">
+      {exhibit !== undefined && (
+        <span className="iz-collect__tag" title={`Bagged as ${exhibit}`}>
+          {exhibit}
+        </span>
+      )}
+      <button
+        type="button"
+        className="iz-collectbtn"
+        aria-label={`Collect evidence: ${label}`}
+        onClick={() => onCollect(artifactId, label)}
+      >
+        <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 4h10l-1 10H4L3 4Z M5.5 4V2.5h5V4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M5 7.5h6" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+        {exhibit !== undefined ? "Bag again" : "Bag as evidence"}
+      </button>
+    </span>
   );
 }
 

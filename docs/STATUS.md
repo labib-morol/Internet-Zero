@@ -25,7 +25,10 @@ there on purpose).
 - Push to GitHub refused (403): the Claude GitHub App is not installed on the
   repository. Commits are local on the branch.
 
-What changed: see `docs/DECISIONS.md` D27–D31 and `docs/PLAN.md` (December section).
+2026-12-30: case-room pass (D32) after owner feedback; same battery re-run, all green
+(ui 38, web 89, server 49, integration 64).
+
+What changed: see `docs/DECISIONS.md` D27–D32 and `docs/PLAN.md` (December section).
 
 ---
 

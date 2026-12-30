@@ -15,6 +15,8 @@ import "@fontsource/jetbrains-mono/latin-600.css";
 import "@fontsource/vt323/latin-400.css";
 import "@fontsource/special-elite/latin-400.css";
 import "@fontsource/rubik-glitch/latin-400.css";
+// Case-room layer last, so it reframes the shared and per-service styles.
+import "./caseroom.css";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 5_000 } },

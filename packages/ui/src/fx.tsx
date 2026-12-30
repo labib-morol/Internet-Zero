@@ -221,7 +221,7 @@ export function Breach(): ReactNode {
   return (
     <div key={shown.key} className={`iz-breach${shown.kind === "denied" ? " iz-breach--denied" : ""}`} aria-hidden="true">
       <div className="iz-breach__panel">
-        <div className="iz-breach__kicker">{shown.kind === "granted" ? "// ACCESS GRANTED" : "// ACCESS DENIED"}</div>
+        <div className="iz-breach__kicker">{shown.kind === "granted" ? "CASE FILE UPDATED" : "DOES NOT HOLD UP"}</div>
         <div className="iz-breach__title">{shown.title}</div>
         {shown.sub !== undefined && <div className="iz-breach__sub">{shown.sub}</div>}
       </div>

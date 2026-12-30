@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Breach, CalmToggle, FxLayers, LiveRegion, MenuBar, Whispers, Window, announce, fireBreach, teamSocket, useSessionStore } from "@iz/ui";
+import { Breach, CalmToggle, FxLayers, LiveRegion, MenuBar, Whispers, Window, announce, caseNumber, fireBreach, teamSocket, useSessionStore } from "@iz/ui";
 import { BrowserWindow } from "../browser/BrowserWindow.js";
 import { parseAddress, useBrowserStore } from "../browser/store.js";
 import { TerminalWindow } from "../services/index.js";
@@ -30,6 +30,17 @@ export function useCompactMode(): boolean {
   }, []);
   return compact;
 }
+
+/** Evidence tag per kind of window: the scene, the field kit, the paperwork. */
+export const WINDOW_TAGS: Record<AppId, string> = {
+  browser: "SCENE",
+  terminal: "FIELD TERMINAL",
+  notebook: "EVIDENCE LOG",
+  board: "CASE BOARD",
+  network: "NETWORK MAP",
+  case: "CASE REPORTS",
+  help: "FIELD MANUAL",
+};
 
 function WindowSurface({ win }: { win: ManagedWindow }): ReactNode {
   switch (win.appId) {
@@ -68,6 +79,10 @@ export function Shell(): ReactNode {
   const pendingRecoveryCode = useSessionStore((s) => s.pendingRecoveryCode);
   const dismissRecoveryCode = useSessionStore((s) => s.dismissRecoveryCode);
   const world = useSessionStore((s) => s.world);
+  const teamId = useSessionStore((s) => s.state?.teamId);
+  const caseNo = world !== undefined ? caseNumber(world.worldId, teamId, startedAt) : undefined;
+  const sceneEntry = useBrowserStore((s) => s.entries[s.index]);
+  const sceneCustody = sceneEntry !== undefined ? `UNDER EXAMINATION · ${sceneEntry.host}${sceneEntry.path}` : "NO SCENE OPEN";
 
   const windows = useWindowsStore((s) => s.windows);
   const focusId = useWindowsStore((s) => s.focusId);
@@ -93,7 +108,7 @@ export function Shell(): ReactNode {
     }
     const fresh = ids.filter((id) => !seenSolved.current!.has(id));
     for (const id of fresh) seenSolved.current.add(id);
-    if (fresh.length > 0) fireBreach("granted", "GATE OPEN", fresh.join(" · "));
+    if (fresh.length > 0) fireBreach("granted", "EVIDENCE CONFIRMED", fresh.join(" · "));
   }, [solvedIds]);
 
   // Live team stream (§12): one socket per session; REST dispatches merge the
@@ -150,7 +165,7 @@ export function Shell(): ReactNode {
 
   return (
     <div className="iz-root iz-desktop iz-fx-live">
-      <MenuBar sessionName={sessionName} worldTitle={worldTitle} startedAt={startedAt} connection={connection}>
+      <MenuBar sessionName={sessionName} worldTitle={worldTitle} startedAt={startedAt} connection={connection} {...(caseNo !== undefined ? { caseNo } : {})}>
         <CalmToggle />
         <button
           type="button"
@@ -184,6 +199,8 @@ export function Shell(): ReactNode {
               compact={compact}
               zIndex={win.z}
               ariaLabel={win.title}
+              tag={WINDOW_TAGS[win.appId] ?? "FILE"}
+              {...(win.appId === "browser" ? { custody: sceneCustody } : {})}
               onFocus={() => focus(win.id)}
               onClose={() => close(win.id)}
               onMinimize={() => toggleMinimize(win.id)}
@@ -197,8 +214,8 @@ export function Shell(): ReactNode {
           ))}
           {windows.length === 0 && (
             <div className="iz-desktop__empty">
-              <p className="iz-desktop__empty-title">The desktop is quiet.</p>
-              <p>Too quiet. Open the Browser from the dock below, or press <kbd className="iz-kbd">Alt</kbd>+<kbd className="iz-kbd">1</kbd>.</p>
+              <p className="iz-desktop__empty-title">No scene under examination.</p>
+              <p>The case file is on the right. Open the Browser from the dock to walk the scene, or press <kbd className="iz-kbd">Alt</kbd>+<kbd className="iz-kbd">1</kbd>.</p>
             </div>
           )}
         </div>

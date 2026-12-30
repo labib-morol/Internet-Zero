@@ -201,3 +201,17 @@ hint costs so the case file can show the right control per gate, plus `solvedGat
 showcase: all five services, all four gate kinds, a forged-header false statement,
 a forum edit history, a timed reveal and a completion file. It replaces nothing; the
 tutorial stays the entry point. Both compile in CI, the Dockerfile and test fixtures.
+
+### D32 — Case-room framing over the neon layer
+Owner feedback on the first redesign: it read as a website, not a crime scene study. The
+case-room layer (`apps/web/src/caseroom.css`, `packages/ui/src/caseroom.tsx`) reframes the
+same components as an investigation: an evidence-room wall under one lamp, scene tape
+under the menu bar, windows as evidence folders with a tag ("SCENE", "FIELD TERMINAL",
+"CASE BOARD") and a chain-of-custody line, the case file as a paper dossier with a case
+number, stamps, index-card questions and an evidence locker, numbered exhibits (derived
+from collection order, never stored), "Bag as evidence" in place of "Collect", a cork case
+board with pins and red string, a "FILED" stamp and overlay when a report group is
+accepted, and a sealed case folder on the landing page. Accessible names stay unchanged
+("Collect evidence: …", "Open the case", "Case file"), so keyboard play and the e2e suite
+keep working. The board now renders its nodes on first paint (and on the server for the
+static preview) instead of after an effect.

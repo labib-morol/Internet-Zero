@@ -7,10 +7,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
 import type { CaseFileResponse, ViewModel, WorldSummary } from "@iz/schema";
-import { CalmToggle, Dock, FxLayers, MenuBar, Window, useSessionStore, type WireRuntimeState } from "@iz/ui";
+import { CalmToggle, Dock, FxLayers, MenuBar, Window, caseNumber, useSessionStore, type WireRuntimeState } from "@iz/ui";
 import { LandingPage } from "../src/landing/LandingPage.js";
 import { ViewRenderer } from "../src/browser/ViewRenderer.js";
 import { CaseFilePanel } from "../src/shell/CaseFilePanel.js";
+import { BoardWindow } from "../src/board/index.js";
 
 export interface PreviewPane {
   title: string;
@@ -47,9 +48,10 @@ function BrowserChrome({ pane }: { pane: PreviewPane }): ReactNode {
         <button type="button" className="iz-toolbar__btn" aria-label="Back">←</button>
         <button type="button" className="iz-toolbar__btn" aria-label="Forward">→</button>
         <div className="iz-address">
+          <span aria-hidden="true" className="iz-address__label">SCENE</span>
           <input className="iz-address__input" readOnly value={pane.address} aria-label="Address" />
         </div>
-        <button type="button" className="iz-toolbar__btn">Go</button>
+        <button type="button" className="iz-toolbar__btn" aria-label="Bookmark">☆</button>
       </div>
       <div className={`iz-browser__content iz-skin-${pane.service}`} style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
         <ViewRenderer view={pane.view} collectibles={pane.collectibles} host={pane.address.split("/")[0] ?? ""} onCollect={() => undefined} />
@@ -80,6 +82,7 @@ export function renderDesktop(input: {
   caseFile: CaseFileResponse;
   panes: PreviewPane[];
   terminal?: TerminalPane;
+  board?: { geometry: { x: number; y: number; w: number; h: number } };
   focus: number;
 }): string {
   // React renders zustand stores from their initial state on the server, so
@@ -87,20 +90,27 @@ export function renderDesktop(input: {
   Object.assign(useSessionStore.getInitialState(), { state: input.state, world: input.world, connection: "online" });
   useSessionStore.setState({ state: input.state, world: input.world, connection: "online" });
   const windows: ReactNode[] = input.panes.map((pane, i) => (
-    <Window key={pane.title} title={pane.title} geometry={pane.geometry} focused={i === input.focus} zIndex={i === input.focus ? 50 : 10 + i}>
+    <Window key={pane.title} title={pane.title} geometry={pane.geometry} focused={i === input.focus} zIndex={i === input.focus ? 50 : 10 + i} tag="SCENE" custody={`UNDER EXAMINATION · ${pane.address}`}>
       <BrowserChrome pane={pane} />
     </Window>
   ));
   if (input.terminal !== undefined) {
     windows.push(
-      <Window key="terminal" title={`Terminal: ${input.terminal.host}`} geometry={input.terminal.geometry} focused={input.focus === input.panes.length} zIndex={40}>
+      <Window key="terminal" title={`Terminal: ${input.terminal.host}`} geometry={input.terminal.geometry} focused={input.focus === input.panes.length} zIndex={40} tag="FIELD TERMINAL" custody={`CONNECTED AS ci@${input.terminal.host} · READ ONLY`}>
         <TerminalChrome pane={input.terminal} />
+      </Window>
+    );
+  }
+  if (input.board !== undefined) {
+    windows.push(
+      <Window key="board" title="Board" geometry={input.board.geometry} focused zIndex={60} tag="CASE BOARD">
+        <BoardWindow onOpenItem={() => undefined} staticSize={{ width: input.board.geometry.w - 260, height: input.board.geometry.h - 120 }} />
       </Window>
     );
   }
   return renderToStaticMarkup(
     <div className="iz-root iz-desktop iz-fx-live">
-      <MenuBar sessionName="guest" worldTitle={input.worldTitle} startedAt={input.startedAt} connection="online">
+      <MenuBar sessionName="guest" worldTitle={input.worldTitle} startedAt={input.startedAt} connection="online" caseNo={caseNumber(input.state.worldId, input.state.teamId, input.state.startedAt)}>
         <CalmToggle />
         <button type="button" className="iz-btn iz-btn--quiet" aria-pressed>Case file</button>
         <button type="button" className="iz-btn iz-btn--quiet">Sign out</button>

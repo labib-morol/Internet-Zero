@@ -10,6 +10,7 @@ import {
   Background,
   BackgroundVariant,
   MarkerType,
+  Position,
   ReactFlow,
   ReactFlowProvider,
   applyNodeChanges,
@@ -20,7 +21,7 @@ import {
   type NodeChange,
   type NodeTypes,
 } from "@xyflow/react";
-import type { Claim, Confidence, EvidenceItem, LinkRelation } from "@iz/schema";
+import type { Claim, Confidence, EvidenceItem, Link, LinkRelation } from "@iz/schema";
 import { announce, useSessionStore } from "@iz/ui";
 import { layeredLayout } from "./layout.js";
 import { useBoardPositions } from "./positions.js";
@@ -48,6 +49,8 @@ export interface BoardWindowProps {
    * Default behavior opens a read-only details pane inside the board.
    */
   onOpenItem?: (ref: { id: string; kind: "evidence" | "claim" }) => void;
+  /** Fixed canvas size, only for static (server) rendering such as the UI preview. */
+  staticSize?: { width: number; height: number };
 }
 
 const RELATIONS: readonly LinkRelation[] = [
@@ -110,14 +113,112 @@ function defaultPosition(index: number): { x: number; y: number } {
   return { x: (index % 4) * 240, y: Math.floor(index / 4) * 180 };
 }
 
-function BoardCanvas({ onOpenItem }: BoardWindowProps): ReactNode {
+const NODE_W = 220;
+const NODE_H = 120;
+
+/** Build board nodes from specs, keeping positions and selection of existing nodes. */
+function buildNodes(
+  current: BoardNode[],
+  order: string[],
+  specs: Map<string, NodeSpec>,
+  positions: Record<string, { x: number; y: number }>,
+  linkFrom: string | undefined,
+  targetId: string | undefined
+): BoardNode[] {
+  const byId = new Map(current.map((n) => [n.id, n]));
+  const next: BoardNode[] = [];
+  let index = 0;
+  for (const id of order) {
+    const spec = specs.get(id);
+    if (spec === undefined) continue;
+    const data: DocumentNodeData | NoteNodeData =
+      spec.kind === "evidence"
+        ? {
+            artifactId: spec.item.artifactId,
+            host: spec.item.provenance.host,
+            path: spec.item.provenance.path,
+            service: spec.item.provenance.service,
+            ...(spec.item.fragment !== undefined ? { fragmentLabel: fragmentLabel(spec.item) } : {}),
+            linkingSource: id === linkFrom,
+            linkingTarget: id === targetId,
+          }
+        : {
+            text: spec.item.text,
+            isPrivate: spec.item.private,
+            linkingSource: id === linkFrom,
+            linkingTarget: id === targetId,
+          };
+    const existing = byId.get(id);
+    const position = existing?.position ?? positions[id] ?? defaultPosition(index);
+    next.push({
+      id,
+      position,
+      selected: existing?.selected ?? false,
+      data,
+      type: spec.kind === "evidence" ? "document" : "note",
+      // Size and handle hints for the first paint (and server rendering);
+      // the canvas re-measures every card in the browser.
+      initialWidth: NODE_W,
+      initialHeight: NODE_H,
+      handles: [
+        { type: "target", position: Position.Left, x: 0, y: NODE_H / 2, width: 1, height: 1 },
+        { type: "source", position: Position.Right, x: NODE_W, y: NODE_H / 2, width: 1, height: 1 },
+      ],
+    } as BoardNode);
+    index += 1;
+  }
+  return next;
+}
+
+/** Specs and board order (evidence then claims, oldest first) for a state snapshot. */
+function specsFor(evidence: Record<string, EvidenceItem> | undefined, claims: Record<string, Claim> | undefined): { specs: Map<string, NodeSpec>; order: string[] } {
+  const specs = new Map<string, NodeSpec>();
+  const ev = Object.values(evidence ?? {}).filter((e) => !e.archived).sort((a, b) => a.collectedAt.localeCompare(b.collectedAt) || a.id.localeCompare(b.id));
+  const cl = Object.values(claims ?? {}).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  for (const item of ev) specs.set(item.id, { kind: "evidence", item });
+  for (const item of cl) specs.set(item.id, { kind: "claim", item });
+  return { specs, order: [...ev.map((e) => e.id), ...cl.map((c) => c.id)] };
+}
+
+/** Red string between pinned items, labelled with the relation and confidence. */
+function edgesFor(linkList: Link[], specs: Map<string, NodeSpec>, selectedEdgeId: string | undefined): Edge[] {
+    return linkList
+      .filter((l) => specs.has(l.from) && specs.has(l.to))
+      .map((l) => ({
+        id: l.id,
+        source: l.from,
+        target: l.to,
+        type: "smoothstep",
+        label: `${l.relation} ${confidenceDots(l.confidence)}`,
+        ariaLabel: `${shortLabel(specs.get(l.from))} ${RELATION_SENTENCE[l.relation]} ${shortLabel(
+          specs.get(l.to)
+        )} — confidence ${l.confidence} of 3`,
+        labelStyle: { fill: "var(--iz-ink)", fontSize: 11 },
+        labelBgStyle: { fill: "var(--iz-bg3)" },
+        labelBgPadding: [6, 2] as [number, number],
+        labelBgBorderRadius: 3,
+        style: {
+          stroke: l.id === selectedEdgeId ? "var(--iz-accent-strong)" : "var(--iz-string)",
+          strokeWidth: l.id === selectedEdgeId ? 2.5 : 2,
+        },
+        markerEnd: { type: MarkerType.ArrowClosed, color: "#d42b3a" },
+        selected: l.id === selectedEdgeId,
+      }));
+}
+
+function BoardCanvas({ onOpenItem, staticSize }: BoardWindowProps): ReactNode {
   const evidence = useSessionStore((s) => s.state?.evidence);
   const claims = useSessionStore((s) => s.state?.claims);
   const links = useSessionStore((s) => s.state?.links);
   const dispatch = useSessionStore((s) => s.dispatch);
   const { fitView } = useReactFlow();
 
-  const [nodes, setNodes] = useState<BoardNode[]>([]);
+  // First render already shows the board (no empty flash on open).
+  const [nodes, setNodes] = useState<BoardNode[]>(() => {
+    const snapshot = useSessionStore.getState().state;
+    const { specs, order } = specsFor(snapshot?.evidence, snapshot?.claims);
+    return buildNodes([], order, specs, useBoardPositions.getState().positions, undefined, undefined);
+  });
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | undefined>(undefined);
   /** Link mode stage 1: source picked, choosing a target with arrows. */
   const [linkFrom, setLinkFrom] = useState<string | undefined>(undefined);
@@ -171,70 +272,10 @@ function BoardCanvas({ onOpenItem }: BoardWindowProps): ReactNode {
   // Keep nodes in step with the session store: preserve dragged positions and
   // selection, refresh data (claim edits), add new items, drop removed ones.
   useEffect(() => {
-    setNodes((current) => {
-      const byId = new Map(current.map((n) => [n.id, n]));
-      const positions = useBoardPositions.getState().positions;
-      const next: BoardNode[] = [];
-      let index = 0;
-      for (const id of order) {
-        const spec = specs.get(id);
-        if (spec === undefined) continue;
-        const data: DocumentNodeData | NoteNodeData =
-          spec.kind === "evidence"
-            ? {
-                artifactId: spec.item.artifactId,
-                host: spec.item.provenance.host,
-                path: spec.item.provenance.path,
-                service: spec.item.provenance.service,
-                ...(spec.item.fragment !== undefined ? { fragmentLabel: fragmentLabel(spec.item) } : {}),
-                linkingSource: id === linkFrom,
-                linkingTarget: id === targetId,
-              }
-            : {
-                text: spec.item.text,
-                isPrivate: spec.item.private,
-                linkingSource: id === linkFrom,
-                linkingTarget: id === targetId,
-              };
-        const existing = byId.get(id);
-        const position = existing?.position ?? positions[id] ?? defaultPosition(index);
-        next.push({
-          id,
-          position,
-          selected: existing?.selected ?? false,
-          data,
-          type: spec.kind === "evidence" ? "document" : "note",
-        } as BoardNode);
-        index += 1;
-      }
-      return next;
-    });
+    setNodes((current) => buildNodes(current, order, specs, useBoardPositions.getState().positions, linkFrom, targetId));
   }, [order, specs, linkFrom, targetId, setNodes]);
 
-  const edges = useMemo<Edge[]>(() => {
-    return linkList
-      .filter((l) => specs.has(l.from) && specs.has(l.to))
-      .map((l) => ({
-        id: l.id,
-        source: l.from,
-        target: l.to,
-        type: "smoothstep",
-        label: `${l.relation} ${confidenceDots(l.confidence)}`,
-        ariaLabel: `${shortLabel(specs.get(l.from))} ${RELATION_SENTENCE[l.relation]} ${shortLabel(
-          specs.get(l.to)
-        )} — confidence ${l.confidence} of 3`,
-        labelStyle: { fill: "var(--iz-ink)", fontSize: 11 },
-        labelBgStyle: { fill: "var(--iz-bg3)" },
-        labelBgPadding: [6, 2] as [number, number],
-        labelBgBorderRadius: 3,
-        style: {
-          stroke: l.id === selectedEdgeId ? "var(--iz-accent-strong)" : "var(--iz-line2)",
-          strokeWidth: l.id === selectedEdgeId ? 2 : 1.5,
-        },
-        markerEnd: { type: MarkerType.ArrowClosed, color: "#22e6ff" },
-        selected: l.id === selectedEdgeId,
-      }));
-  }, [linkList, specs, selectedEdgeId]);
+  const edges = useMemo<Edge[]>(() => edgesFor(linkList, specs, selectedEdgeId), [linkList, specs, selectedEdgeId]);
 
   const onNodesChange = useCallback(
     (changes: NodeChange<BoardNode>[]) => {
@@ -461,6 +502,7 @@ function BoardCanvas({ onOpenItem }: BoardWindowProps): ReactNode {
           onKeyDown={onKeyDown}
         >
           <ReactFlow
+            {...(staticSize !== undefined ? { width: staticSize.width, height: staticSize.height } : {})}
             nodes={nodes}
             edges={edges}
             nodeTypes={NODE_TYPES}
@@ -476,7 +518,7 @@ function BoardCanvas({ onOpenItem }: BoardWindowProps): ReactNode {
             fitView
             proOptions={{ hideAttribution: false }}
           >
-            <Background variant={BackgroundVariant.Dots} gap={26} size={1} color="#26304a" />
+            <Background variant={BackgroundVariant.Dots} gap={22} size={1.4} color="#5a4127" />
           </ReactFlow>
         </div>
 
@@ -615,8 +657,21 @@ function BoardCanvas({ onOpenItem }: BoardWindowProps): ReactNode {
 }
 
 export function BoardWindow(props: BoardWindowProps): ReactNode {
+  // Static rendering has no effects, so the flow store is seeded up front.
+  const seeded = (() => {
+    if (props.staticSize === undefined) return {};
+    const snapshot = useSessionStore.getState().state;
+    const { specs, order } = specsFor(snapshot?.evidence, snapshot?.claims);
+    return {
+      initialNodes: buildNodes([], order, specs, useBoardPositions.getState().positions, undefined, undefined),
+      initialEdges: edgesFor(Object.values(snapshot?.links ?? {}), specs, undefined),
+      initialWidth: props.staticSize.width,
+      initialHeight: props.staticSize.height,
+      fitView: true,
+    };
+  })();
   return (
-    <ReactFlowProvider>
+    <ReactFlowProvider {...seeded}>
       <BoardCanvas {...props} />
     </ReactFlowProvider>
   );

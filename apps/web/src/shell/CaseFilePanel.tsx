@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { CaseFileResponse } from "@iz/schema";
-import { announce, fireBreach, useSessionStore } from "@iz/ui";
+import { Stamp, announce, caseNumber, exhibits, fireBreach, useSessionStore, type Exhibit } from "@iz/ui";
+import { useArtifactTitle } from "../notebook/titles.js";
 import { fetchCaseFile } from "../services/case/case-api.js";
 
 /**
@@ -188,6 +189,7 @@ export function CaseFilePanel({ onClose, initialCase }: {
       return;
     }
     setReportFeedback((f) => ({ ...f, [`${reportId}:${groupId}`]: { kind: "ok", text: "Group accepted." } }));
+    fireBreach("granted", "FILED", `report ${reportId} · group ${groupId}`);
     announce(`Report group accepted: ${groupId}.`);
     void loadCase();
   };
@@ -209,9 +211,11 @@ export function CaseFilePanel({ onClose, initialCase }: {
   return (
     <aside className="iz-casefile" aria-label="Case file">
       <div className="iz-casefile__head">
+        <p className="iz-casefile__caseno">CASE No. {caseNumber(state.worldId, state.teamId, state.startedAt)}</p>
         <h2 className="iz-casefile__title">CASE FILE</h2>
         <p className="iz-casefile__world">{world?.title ?? state.worldId}</p>
-        <span className="iz-casefile__stamp" aria-hidden="true">CONFIDENTIAL</span>
+        <p className="iz-casefile__opened">Opened {state.startedAt.slice(0, 10)} · {solved.length === 0 ? "no findings yet" : `${solved.length} finding${solved.length === 1 ? "" : "s"} confirmed`}</p>
+        <Stamp>CONFIDENTIAL</Stamp>
       </div>
 
       <div className="iz-casefile__section iz-casefile__stats">
@@ -222,19 +226,21 @@ export function CaseFilePanel({ onClose, initialCase }: {
           </p>
         </div>
         <div>
-          <p className="iz-casefile__label">Gates</p>
+          <p className="iz-casefile__label">Findings</p>
           <p className="iz-casefile__score iz-casefile__score--dim">{solved.length}</p>
         </div>
         <div>
-          <p className="iz-casefile__label">Evidence</p>
+          <p className="iz-casefile__label">Exhibits</p>
           <p className="iz-casefile__score iz-casefile__score--dim">{activeEvidence.length}</p>
         </div>
       </div>
 
+      <EvidenceLocker items={exhibits(state)} />
+
       <div className="iz-casefile__section">
         <div className="iz-casefile__gatehead">
           <p className="iz-casefile__label" style={{ margin: 0 }}>
-            Open gates ({openGates.length})
+            Open questions ({openGates.length})
           </p>
           <button
             type="button"
@@ -285,8 +291,9 @@ export function CaseFilePanel({ onClose, initialCase }: {
               <div key={report.reportId} style={{ marginBottom: 10 }}>
                 <p style={{ margin: "0 0 4px", fontSize: 12.5, fontWeight: 600 }}>{report.title}</p>
                 {accepted.length > 0 && (
-                  <p style={{ margin: "0 0 4px", fontSize: 11.5, color: "var(--iz-ok)" }}>
-                    Accepted: {accepted.join(", ")}
+                  <p className="iz-casefile__filed">
+                    <Stamp tone="blue">FILED</Stamp>
+                    <span>Accepted: {accepted.join(", ")}</span>
                   </p>
                 )}
                 {openGroups.length === 0 ? (
@@ -354,7 +361,7 @@ export function CaseFilePanel({ onClose, initialCase }: {
       </div>
 
       <div className="iz-casefile__section">
-        <p className="iz-casefile__label">Solved gates ({solved.length})</p>
+        <p className="iz-casefile__label">Confirmed findings ({solved.length})</p>
         {solved.length === 0 ? (
           <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>
             None yet. Gates open as you find evidence and answer questions.
@@ -484,5 +491,39 @@ function OpenGateCard({ gate, answer, onAnswer, onSubmit, feedback, hints, usedT
         </p>
       ))}
     </div>
+  );
+}
+
+/** Bagged evidence, by exhibit number: the locker every teammate shares. */
+function EvidenceLocker({ items }: { items: Exhibit[] }): ReactNode {
+  return (
+    <div className="iz-casefile__section">
+      <p className="iz-casefile__label">Evidence locker ({items.length})</p>
+      {items.length === 0 ? (
+        <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>
+          Nothing bagged yet. Use Bag as evidence on any page, file or message.
+        </p>
+      ) : (
+        <ol className="iz-locker" aria-label="Evidence locker">
+          {items.map((item) => (
+            <ExhibitRow key={item.evidenceId} item={item} />
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function ExhibitRow({ item }: { item: Exhibit }): ReactNode {
+  const title = useArtifactTitle(item.host, item.path, item.artifactId);
+  return (
+    <li className="iz-locker__item">
+      <span className="iz-locker__tag">{item.label}</span>
+      <span className="iz-locker__what">{title ?? item.artifactId}</span>
+      <span className="iz-locker__where">
+        {item.service} · {item.host}
+        {item.path} · bagged {item.collectedAt.slice(11, 16)}
+      </span>
+    </li>
   );
 }

@@ -25,6 +25,10 @@ export interface WindowProps {
   /** Accessible name; defaults to title. */
   ariaLabel?: string;
   zIndex?: number;
+  /** Evidence tag shown on the title bar ("SCENE", "EXHIBIT 03"). */
+  tag?: string;
+  /** Chain-of-custody line under the body (what is examined, where, when). */
+  custody?: string;
   onFocus?: () => void;
   onClose?: () => void;
   onMinimize?: () => void;
@@ -51,6 +55,8 @@ export function Window({
   compact = false,
   ariaLabel,
   zIndex,
+  tag,
+  custody,
   onFocus,
   onClose,
   onMinimize,
@@ -176,6 +182,7 @@ export function Window({
         onPointerDown={beginDrag("move")}
         onDoubleClick={() => onMinimize?.()}
       >
+        {tag !== undefined && <span className="iz-window__tag" aria-hidden="true">{tag}</span>}
         <span className="iz-window__title">{title}</span>
         <div className="iz-window__actions">
           {onMinimize !== undefined && (
@@ -205,6 +212,7 @@ export function Window({
         </div>
       </header>
       <div className="iz-window__body">{children}</div>
+      {custody !== undefined && !compact && <div className="iz-window__custody">{custody}</div>}
       {!compact && onGeometryChange !== undefined && (
         <div
           className="iz-window__resize"

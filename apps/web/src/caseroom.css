@@ -1,0 +1,636 @@
+/* ==========================================================================
+   Case room (2026-12 "crime scene" pass)
+
+   The neon layer made the game read as a website. This layer reframes it as
+   an investigation: the desk is an evidence-room wall under one lamp, the
+   case file is a paper dossier, every window is an evidence folder with a
+   tag and a chain-of-custody line, bagged evidence carries exhibit numbers,
+   and the case board is cork with red string. The fictional internet stays
+   inside the windows as the scene being examined.
+
+   Readability rules kept from the neon pass: main content sits on solid
+   surfaces (dark for scenes, paper for paperwork), text contrast is AA or
+   better on both, and every moving thing stops under Calm mode and
+   prefers-reduced-motion (see fx.css).
+   ========================================================================== */
+
+:root {
+  --iz-paper: #efe5cc;          /* dossier paper */
+  --iz-paper-hi: #fbf6e6;       /* index cards, form fields */
+  --iz-paper-lo: #dccca4;       /* folded edges, rules */
+  --iz-kraft: #c39a5e;          /* folder tabs, evidence bags */
+  --iz-kraft-lo: #9c7642;
+  --iz-paper-ink: #1d1a14;      /* 14:1 on paper */
+  --iz-paper-dim: #463e2f;      /* 8.6:1 on paper */
+  --iz-paper-faint: #5e5442;    /* 6:1 on paper */
+  --iz-tape-yellow: #f3c623;
+  --iz-evidence-red: #b3202c;   /* stamps, seals: 5.9:1 on paper */
+  --iz-stamp-blue: #1f4fa3;
+  --iz-string: #d42b3a;         /* red string on the case board */
+  --iz-lamp: rgba(255, 214, 150, 0.11);
+}
+
+/* --------------------------------------------------------------------------
+   The room: an evidence wall under a single lamp
+   -------------------------------------------------------------------------- */
+
+.iz-desktop {
+  background:
+    radial-gradient(1100px 620px at 50% -12%, var(--iz-lamp), transparent 65%),
+    radial-gradient(1400px 900px at 50% 120%, rgba(0, 0, 0, 0.7), transparent 60%),
+    radial-gradient(circle at 20% 30%, rgba(120, 84, 46, 0.10) 0 1.2px, transparent 1.6px) 0 0 / 9px 9px,
+    radial-gradient(circle at 70% 60%, rgba(90, 62, 34, 0.12) 0 1px, transparent 1.4px) 3px 5px / 13px 13px,
+    linear-gradient(180deg, #17120c, #0f0c08 70%, #0a0806);
+}
+
+/* Faint marks of old pins and tape on the wall */
+.iz-desktop__windows::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, rgba(212, 43, 58, 0.18) 0 3px, transparent 4px) 12% 18% / 100% 100% no-repeat,
+    radial-gradient(circle, rgba(212, 43, 58, 0.14) 0 3px, transparent 4px) 84% 72% / 100% 100% no-repeat,
+    linear-gradient(8deg, transparent 49.6%, rgba(212, 43, 58, 0.10) 49.6% 50.1%, transparent 50.1%) 0 0 / 100% 100% no-repeat;
+}
+
+.iz-desktop__empty-title { color: var(--iz-paper); }
+
+/* --------------------------------------------------------------------------
+   Menu bar: unit badge, case number, scene tape
+   -------------------------------------------------------------------------- */
+
+.iz-menubar {
+  position: relative;
+  flex-wrap: wrap;
+  row-gap: 0;
+  height: auto;
+  min-height: 38px;
+  padding: 6px 14px 0;
+  background: linear-gradient(180deg, #120e09, #0c0906);
+  border-bottom: none;
+}
+.iz-menubar__unit {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 1px 6px;
+  border: 1px solid var(--iz-kraft-lo);
+  border-radius: 2px;
+  font-family: var(--iz-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--iz-kraft);
+  vertical-align: 2px;
+}
+.iz-menubar__world {
+  font-family: var(--iz-font-type);
+  color: var(--iz-paper);
+  background: rgba(195, 154, 94, 0.12);
+  border-color: var(--iz-kraft-lo);
+}
+.iz-menubar__caseno {
+  margin-right: 8px;
+  font-family: var(--iz-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #ff8a8f;
+}
+
+.iz-tape {
+  flex: 0 0 100%;
+  order: 99;
+  height: 20px;
+  margin: 6px -14px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--iz-tape-yellow);
+  border-top: 2px solid #111;
+  border-bottom: 2px solid #111;
+  color: #111;
+  font-family: var(--iz-font-sans);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.24em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+.iz-tape__text { display: inline-block; padding-left: 24px; }
+.iz-fx-live .iz-tape__text { animation: iz-tape-crawl 90s linear infinite; }
+@keyframes iz-tape-crawl { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* --------------------------------------------------------------------------
+   Windows: evidence folders with a tag and a chain-of-custody line
+   -------------------------------------------------------------------------- */
+
+.iz-window {
+  border: 1px solid var(--iz-kraft-lo);
+  border-radius: 3px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7), 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+.iz-window--focused {
+  border-color: #e0b25c;
+  box-shadow:
+    0 26px 64px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(224, 178, 92, 0.35),
+    0 0 40px rgba(255, 200, 120, 0.10);
+}
+
+.iz-window__head {
+  height: 36px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.025) 0 2px, transparent 2px 5px),
+    var(--iz-kraft);
+  border-bottom: 2px solid var(--iz-kraft-lo);
+}
+.iz-window--focused .iz-window__head {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.025) 0 2px, transparent 2px 5px),
+    #d2a968;
+}
+.iz-window__head::after {
+  /* the red evidence seal along the folder edge */
+  height: 3px;
+  bottom: -2px;
+  background: repeating-linear-gradient(90deg, var(--iz-evidence-red) 0 26px, #7d1119 26px 28px);
+  opacity: 0.85;
+}
+.iz-window--focused .iz-window__head::after { opacity: 1; }
+
+.iz-window__title,
+.iz-window--focused .iz-window__title {
+  font-family: var(--iz-font-type);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--iz-paper-ink);
+}
+.iz-window__title::before { display: none; }
+
+.iz-window__tag {
+  flex: none;
+  padding: 1px 7px;
+  border: 1.5px solid var(--iz-evidence-red);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+  color: var(--iz-evidence-red);
+  font-family: var(--iz-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  transform: rotate(-2deg);
+}
+
+.iz-window__btn { color: #3a2f1f; }
+.iz-window__btn:hover { background: rgba(0, 0, 0, 0.12); color: #000; border-color: rgba(0, 0, 0, 0.25); }
+.iz-window__btn:last-child:hover { color: #fff; background: var(--iz-evidence-red); border-color: #7d1119; }
+
+.iz-window__custody {
+  flex: none;
+  padding: 4px 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--iz-paper-lo);
+  border-top: 1px solid var(--iz-kraft-lo);
+  color: var(--iz-paper-dim);
+  font-family: var(--iz-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+}
+.iz-window__custody::before {
+  content: "CHAIN OF CUSTODY  ▸  ";
+  color: var(--iz-evidence-red);
+  font-weight: 600;
+}
+
+.iz-window__resize { background: linear-gradient(135deg, transparent 50%, var(--iz-kraft-lo) 50%); }
+
+/* --------------------------------------------------------------------------
+   The scene viewer (in-game browser)
+   -------------------------------------------------------------------------- */
+
+.iz-address__label {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--iz-tape-yellow);
+  color: #111;
+  font-family: var(--iz-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+/* Bag as evidence: a manila tag with a red exhibit number once bagged */
+.iz-collect {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.iz-collectbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 10px;
+  border: 1px solid var(--iz-kraft-lo);
+  border-radius: 3px 3px 3px 12px;
+  background: var(--iz-paper);
+  color: var(--iz-paper-ink);
+  font-family: var(--iz-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.iz-collectbtn:hover { background: var(--iz-paper-hi); }
+.iz-collectbtn:focus-visible { outline: 2px solid var(--iz-tape-yellow); outline-offset: 2px; }
+.iz-collect__tag {
+  padding: 1px 6px;
+  border: 1.5px solid #ff8a8f;
+  border-radius: 2px;
+  color: #ff8a8f;
+  font-family: var(--iz-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  transform: rotate(-3deg);
+}
+
+/* --------------------------------------------------------------------------
+   Stamps
+   -------------------------------------------------------------------------- */
+
+.iz-stamp {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--iz-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  opacity: 0.9;
+  mix-blend-mode: multiply;
+}
+.iz-stamp--red { color: var(--iz-evidence-red); }
+.iz-stamp--blue { color: var(--iz-stamp-blue); }
+.iz-stamp--black { color: var(--iz-paper-ink); }
+
+/* --------------------------------------------------------------------------
+   The case file: a paper dossier, the main frame of the investigation
+   -------------------------------------------------------------------------- */
+
+.iz-casefile {
+  /* Paper palette inside the dossier: the shared tokens point at ink-on-paper. */
+  --iz-ink: var(--iz-paper-ink);
+  --iz-dim: var(--iz-paper-dim);
+  --iz-faint: var(--iz-paper-faint);
+  --iz-line: #cdbd93;
+  --iz-line2: #a8946a;
+  --iz-bg0: var(--iz-paper-hi);
+  --iz-bg1: var(--iz-paper);
+  --iz-bg2: var(--iz-paper);
+  --iz-bg3: var(--iz-paper-lo);
+  --iz-bg4: #cdbb90;
+  --iz-ok: #1c6b37;
+  --iz-bad: #a3161f;
+  --iz-warn: #8a5a00;
+  --iz-accent: var(--iz-paper-ink);
+  --iz-accent-strong: var(--iz-evidence-red);
+  --iz-accent-ink: var(--iz-paper);
+  --iz-accent-dim: var(--iz-kraft-lo);
+  --iz-glow: transparent;
+  --iz-glow-soft: transparent;
+  --iz-focus-ring: 2px solid var(--iz-evidence-red);
+
+  width: 380px;
+  color: var(--iz-paper-ink);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.08), transparent 18px),
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(31, 79, 163, 0.07) 27px 28px),
+    var(--iz-paper);
+  border-left: 12px solid var(--iz-kraft);
+  box-shadow: -18px 0 40px rgba(0, 0, 0, 0.55), inset 1px 0 0 var(--iz-kraft-lo);
+}
+.iz-casefile__head {
+  position: relative;
+  background: transparent;
+  border-bottom: 2px solid var(--iz-paper-ink);
+}
+.iz-casefile__head .iz-stamp {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  transform: rotate(8deg);
+}
+.iz-casefile__caseno {
+  margin: 0 0 2px;
+  font-family: var(--iz-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--iz-evidence-red);
+}
+.iz-casefile__title {
+  font-family: var(--iz-font-type);
+  font-size: 26px;
+  letter-spacing: 0.08em;
+  color: var(--iz-paper-ink);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.iz-casefile__world { font-family: var(--iz-font-type); font-size: 17px; color: var(--iz-paper-ink); }
+.iz-casefile__opened { margin: 4px 0 0; font-family: var(--iz-font-mono); font-size: 11px; color: var(--iz-paper-faint); }
+.iz-casefile__label {
+  font-family: var(--iz-font-mono);
+  color: var(--iz-paper-dim);
+  letter-spacing: 0.14em;
+}
+.iz-casefile__score { color: var(--iz-paper-ink); text-shadow: none; font-family: var(--iz-font-type); }
+.iz-casefile__score--dim { color: var(--iz-paper-dim); }
+.iz-casefile__section { border-bottom: 1px dashed var(--iz-line2); }
+.iz-casefile__solved-title { font-family: var(--iz-font-type); }
+.iz-casefile__filed { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; font-size: 12px; color: var(--iz-ok); }
+.iz-casefile .iz-input { background: var(--iz-paper-hi); color: var(--iz-paper-ink); border-color: var(--iz-line2); }
+.iz-casefile .iz-btn { background: var(--iz-paper-hi); color: var(--iz-paper-ink); border-color: var(--iz-line2); box-shadow: none; }
+.iz-casefile .iz-btn--primary { background: var(--iz-paper-ink); color: var(--iz-paper); border-color: var(--iz-paper-ink); }
+.iz-casefile .iz-btn--quiet { background: transparent; }
+
+/* Open questions are index cards clipped into the file */
+.iz-casefile .iz-gatecard {
+  position: relative;
+  background:
+    linear-gradient(90deg, transparent 22px, rgba(179, 32, 44, 0.35) 22px 23px, transparent 23px),
+    repeating-linear-gradient(180deg, var(--iz-paper-hi) 0 21px, rgba(31, 79, 163, 0.16) 21px 22px);
+  border: 1px solid var(--iz-line2);
+  border-radius: 2px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+  padding-left: 32px;
+  color: var(--iz-paper-ink);
+}
+.iz-casefile .iz-gatecard::before {
+  /* paper clip */
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 30px;
+  width: 12px;
+  height: 26px;
+  border: 2px solid #7d7d7d;
+  border-radius: 6px;
+  background: transparent;
+}
+.iz-casefile .iz-gatecard__title { font-family: var(--iz-font-type); font-size: 15px; color: var(--iz-paper-ink); }
+.iz-casefile .iz-gatecard__prompt { color: var(--iz-paper-ink); }
+
+/* Evidence locker: numbered exhibit tags */
+.iz-locker { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.iz-locker__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: baseline;
+  padding: 6px 8px;
+  background: var(--iz-paper-hi);
+  border: 1px solid var(--iz-line);
+  border-radius: 2px;
+}
+.iz-locker__tag {
+  grid-row: span 2;
+  align-self: start;
+  padding: 2px 6px;
+  background: var(--iz-tape-yellow);
+  color: #111;
+  font-family: var(--iz-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  border-radius: 2px;
+}
+.iz-locker__what { font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
+.iz-locker__where { font-family: var(--iz-font-mono); font-size: 10.5px; color: var(--iz-paper-faint); overflow-wrap: anywhere; }
+
+/* --------------------------------------------------------------------------
+   Case board: cork, pins and red string
+   -------------------------------------------------------------------------- */
+
+.iz-bd {
+  background:
+    radial-gradient(circle at 30% 40%, rgba(0, 0, 0, 0.18) 0 1px, transparent 1.5px) 0 0 / 7px 7px,
+    radial-gradient(circle at 60% 70%, rgba(255, 220, 170, 0.06) 0 1px, transparent 1.5px) 2px 3px / 11px 11px,
+    #7a5733;
+}
+.iz-bd .react-flow__pane { background: transparent; }
+.iz-bd__doc,
+.iz-bd__note {
+  position: relative;
+  --iz-ink: var(--iz-paper-ink);
+  --iz-dim: var(--iz-paper-dim);
+  --iz-faint: var(--iz-paper-faint);
+  color: var(--iz-paper-ink);
+  border-radius: 1px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+}
+.iz-bd__doc { background: var(--iz-paper-hi); border: 1px solid #cdbd93; transform: rotate(-0.8deg); }
+.iz-bd__note { background: #f6e27a; border: 1px solid #d9c25a; transform: rotate(1.2deg); }
+.iz-bd__pin {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 13px;
+  height: 13px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff8a8f, var(--iz-string) 55%, #6e0f17);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.5);
+}
+.iz-bd__doc .iz-chip,
+.iz-bd__note .iz-chip { background: var(--iz-paper); color: var(--iz-paper-dim); border-color: #cdbd93; }
+.iz-bd__node-kind { color: var(--iz-evidence-red); font-family: var(--iz-font-mono); letter-spacing: 0.12em; }
+.iz-bd__node-title { font-family: var(--iz-font-type); color: var(--iz-paper-ink); }
+
+/* --------------------------------------------------------------------------
+   Breach overlay becomes a rubber stamp on the case file
+   -------------------------------------------------------------------------- */
+
+.iz-breach { background: radial-gradient(circle at 50% 45%, rgba(255, 214, 150, 0.10), transparent 60%); }
+.iz-breach__panel {
+  background: var(--iz-paper);
+  border: 4px double var(--iz-stamp-blue);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  transform: rotate(-3deg);
+}
+.iz-breach__kicker { color: var(--iz-stamp-blue); }
+.iz-breach__title { color: var(--iz-stamp-blue); font-family: var(--iz-font-mono); font-weight: 600; letter-spacing: 0.12em; }
+.iz-breach__sub { color: var(--iz-paper-dim); }
+.iz-breach--denied .iz-breach__panel { border-color: var(--iz-evidence-red); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.iz-breach--denied .iz-breach__kicker,
+.iz-breach--denied .iz-breach__title { color: var(--iz-evidence-red); }
+
+/* --------------------------------------------------------------------------
+   Dock: the field kit tray
+   -------------------------------------------------------------------------- */
+
+.iz-dock-wrap { background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55)); }
+.iz-dock {
+  background: linear-gradient(180deg, #2a2015, #1a140d);
+  border: 1px solid var(--iz-kraft-lo);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 220, 170, 0.12);
+}
+
+/* --------------------------------------------------------------------------
+   Landing: the case-opening ritual
+   -------------------------------------------------------------------------- */
+
+.iz-landing {
+  background:
+    radial-gradient(1200px 700px at 50% -10%, var(--iz-lamp), transparent 65%),
+    radial-gradient(circle at 20% 30%, rgba(120, 84, 46, 0.10) 0 1.2px, transparent 1.6px) 0 0 / 9px 9px,
+    linear-gradient(180deg, #17120c, #0b0906);
+}
+.iz-landing > .iz-tape { margin: 0; }
+.iz-landing__tagline { color: var(--iz-kraft); font-family: var(--iz-font-mono); letter-spacing: 0.14em; text-transform: uppercase; font-size: 11px; }
+.iz-landing__kicker { color: var(--iz-tape-yellow); }
+
+.iz-landing__filecard {
+  position: relative;
+  color: var(--iz-paper-ink);
+}
+.iz-landing__filetab {
+  background: var(--iz-kraft);
+  color: var(--iz-paper-ink);
+  font-family: var(--iz-font-mono);
+  border-color: var(--iz-kraft-lo);
+}
+.iz-landing__filebody {
+  --iz-ink: var(--iz-paper-ink);
+  --iz-dim: var(--iz-paper-dim);
+  --iz-faint: var(--iz-paper-faint);
+  position: relative;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(31, 79, 163, 0.07) 27px 28px),
+    var(--iz-paper);
+  border: 1px solid var(--iz-kraft-lo);
+  border-top: 10px solid var(--iz-kraft);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+  color: var(--iz-paper-ink);
+}
+.iz-landing__stamps { position: absolute; top: 18px; right: 18px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.iz-landing__stamps .iz-stamp:last-child { transform: rotate(3deg); }
+.iz-landing__formlabel {
+  margin: 0 0 2px;
+  font-family: var(--iz-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--iz-evidence-red);
+}
+.iz-landing__case-title { font-family: var(--iz-font-type); color: var(--iz-paper-ink); }
+.iz-landing__worldnote,
+.iz-landing__facts dd { color: var(--iz-paper-ink); }
+.iz-landing__facts dt { color: var(--iz-paper-dim); font-family: var(--iz-font-mono); }
+.iz-landing__note { color: var(--iz-paper-dim); }
+.iz-landing__resume label { color: var(--iz-paper-dim); }
+.iz-landing__filebody .iz-input { background: var(--iz-paper-hi); color: var(--iz-paper-ink); border-color: #a8946a; }
+.iz-landing__filebody .iz-btn { background: var(--iz-paper-hi); color: var(--iz-paper-ink); border-color: #a8946a; box-shadow: none; }
+
+.iz-landing__seal {
+  position: relative;
+  margin-top: 18px;
+  padding: 26px 16px 14px;
+  border: 1px dashed #a8946a;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.iz-landing__seal-strip {
+  position: absolute;
+  top: 6px;
+  left: -10px;
+  right: -10px;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 1px 0;
+  background: var(--iz-evidence-red);
+  color: #fff4f4;
+  font-family: var(--iz-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-align: center;
+  transform: rotate(-1deg);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+.iz-landing__filebody .iz-landing__cta {
+  background: var(--iz-evidence-red);
+  border-color: #7d1119;
+  color: #fff;
+  font-family: var(--iz-font-mono);
+  letter-spacing: 0.08em;
+  box-shadow: 0 3px 0 #5a0c12;
+}
+.iz-landing__filebody .iz-landing__cta:hover { background: #c8283a; }
+
+.iz-landing__cases {
+  padding: 22px;
+  border: 1px solid #4b351d;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(0, 0, 0, 0.18) 0 1px, transparent 1.5px) 0 0 / 7px 7px,
+    #6e4e2d;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.5);
+}
+.iz-landing__cases-title { color: var(--iz-paper); font-family: var(--iz-font-type); }
+.iz-casecard {
+  --iz-ink: var(--iz-paper-ink);
+  --iz-dim: var(--iz-paper-dim);
+  --iz-faint: var(--iz-paper-faint);
+  position: relative;
+  background: var(--iz-paper);
+  color: var(--iz-paper-ink);
+  border: 1px solid #a8946a;
+  border-top: 8px solid var(--iz-kraft);
+  border-radius: 2px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+  transform: rotate(-0.6deg);
+}
+.iz-casecard:nth-child(even) { transform: rotate(0.8deg); }
+.iz-casecard > .iz-stamp { position: absolute; top: 14px; right: 12px; transform: rotate(7deg); }
+.iz-casecard__pin {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff8a8f, var(--iz-string) 55%, #6e0f17);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.5);
+}
+.iz-casecard__title { font-family: var(--iz-font-type); color: var(--iz-paper-ink); background: none; -webkit-text-fill-color: currentColor; }
+.iz-casecard__summary,
+.iz-casecard__notes { color: var(--iz-paper-ink); }
+.iz-casecard__meta { color: var(--iz-paper-dim); }
+.iz-casecard .iz-btn { background: var(--iz-paper-ink); color: var(--iz-paper); border-color: var(--iz-paper-ink); box-shadow: none; }
+
+/* --------------------------------------------------------------------------
+   Calm mode: paper stays, motion and tilt go
+   -------------------------------------------------------------------------- */
+
+html[data-fx="calm"] .iz-tape__text { animation: none !important; }
+html[data-fx="calm"] .iz-casecard,
+html[data-fx="calm"] .iz-bd__doc,
+html[data-fx="calm"] .iz-bd__note,
+html[data-fx="calm"] .iz-breach__panel { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .iz-tape__text { animation: none !important; }
+}

@@ -59,3 +59,7 @@ export type { SessionInfo, Screen, SessionStatus } from "./state/session.js";
 // Atmosphere (glitch, scanlines, whispers, breach) and Calm mode
 export { useFxStore, useFxLive, FxLayers, GlitchText, Watcher, CalmToggle, Whispers, Breach, fireBreach, useBreachStore, DEFAULT_WHISPERS } from "./fx.js";
 export type { BreachEvent } from "./fx.js";
+
+// Case-room vocabulary (case numbers, exhibits, scene tape, stamps)
+export { caseNumber, exhibitLabel, exhibits, exhibitFor, SceneTape, Stamp } from "./caseroom.js";
+export type { Exhibit } from "./caseroom.js";

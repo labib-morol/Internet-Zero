@@ -1,3 +1,4 @@
+import { SceneTape } from "./caseroom.js";
 import type { ReactNode } from "react";
 import { WorldClock } from "./clock.js";
 import { GlitchText, Watcher } from "./fx.js";
@@ -18,6 +19,8 @@ export interface MenuBarProps {
   /** Optional world epoch (ms) — renders absolute world time when known. */
   epochMs?: number;
   connection: ConnectionStatus;
+  /** Case number shown beside the case title (see caseNumber()). */
+  caseNo?: string;
   children?: ReactNode;
 }
 
@@ -34,15 +37,18 @@ export function MenuBar({
   startedAt,
   epochMs,
   connection,
+  caseNo,
   children,
 }: MenuBarProps): ReactNode {
   return (
     <header className="iz-menubar">
       <span className="iz-menubar__brand">
         <GlitchText text={brand} />
+        <span className="iz-menubar__unit">digital crimes unit</span>
       </span>
       {worldTitle !== undefined && (
         <span className="iz-menubar__world" title="Current case">
+          {caseNo !== undefined && <span className="iz-menubar__caseno">CASE {caseNo}</span>}
           {worldTitle}
         </span>
       )}
@@ -62,6 +68,7 @@ export function MenuBar({
           title={CONNECTION_TEXT[connection]}
         />
       </div>
+      <SceneTape />
     </header>
   );
 }

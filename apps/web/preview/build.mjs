@@ -51,6 +51,17 @@ for (const line of commands) {
   termLines.push({ kind: "cmd", text: line });
   if (r.result?.output) termLines.push({ kind: "out", text: r.result.output });
 }
+// Pin the alibi on the board: bag the repair receipt and the custody note,
+// write a claim and string them together.
+const receipt = await act({ type: "collect", artifactId: "a.m-fixpoint-1" });
+const poisonEv = Object.values((await json("/api/state", { headers: auth })).state.evidence).find((e) => e.artifactId === `a.${POISON}`);
+await act({ type: "collect", artifactId: "a.quill.issue.88" });
+await act({ type: "collect", artifactId: "a.ci.corvid.crv.var-log-ci-builds.log" });
+const claim = await act({ type: "claim", text: "Juno's laptop was in a locked repair cage when the poisoned commit was signed." });
+if (receipt.result?.evidenceId && poisonEv) {
+  await act({ type: "link", from: receipt.result.evidenceId, to: poisonEv.id, relation: "contradicts", confidence: 3 });
+  if (claim.result?.claimId) await act({ type: "link", from: receipt.result.evidenceId, to: claim.result.claimId, relation: "supports", confidence: 3 });
+}
 const state = (await json("/api/state", { headers: auth })).state;
 const caseFile = await json("/api/case", { headers: auth });
 const worldsBody = await json("/api/worlds", { headers: auth });
@@ -86,6 +97,7 @@ const SCENES = [
   ["mail.html", "Mail: the forged confession"],
   ["forum.html", "Forum: the rewritten statement"],
   ["terminal.html", "Build node"],
+  ["board.html", "Case board"],
 ];
 function nav(current) {
   return `<nav class="iz-preview-nav" aria-label="Preview scenes">${SCENES.map(([href, label]) => `<a href="${href}"${label === current ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`;
@@ -110,4 +122,7 @@ writeFileSync(resolve(out, "forum.html"), page("Forum: the rewritten statement",
 writeFileSync(resolve(out, "terminal.html"), page("Build node", desktop([
   await pane("Browser: release runbook", "vault.corvid.crv", "documents/a.doc-runbook", "archive", { x: 24, y: 20, w: 640, h: 560 }),
 ], { terminal: { host: "ci.corvid.crv", lines: termLines, geometry: { x: 180, y: 110, w: 820, h: 520 } }, focus: 1 })));
+writeFileSync(resolve(out, "board.html"), page("Case board", desktop([
+  await pane("Browser: Repair ticket", "mail.corvid.crv", "mb.juno/inbox/a.m-fixpoint-1", "mail", { x: 24, y: 20, w: 560, h: 520 }),
+], { board: { geometry: { x: 140, y: 60, w: 900, h: 600 } }, focus: 1 })));
 process.stdout.write(`preview written to ${out}\n`);

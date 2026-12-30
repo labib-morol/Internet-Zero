@@ -97,8 +97,8 @@ export function BrowserWindow(): ReactNode {
           <label className="iz-visually-hidden" htmlFor="iz-address-input">
             In-game address
           </label>
-          <span aria-hidden="true" style={{ color: "var(--iz-faint)" }}>
-            {"@"}
+          <span aria-hidden="true" className="iz-address__label">
+            SCENE
           </span>
           <input
             id="iz-address-input"

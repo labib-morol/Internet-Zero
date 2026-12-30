@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { CatalogEntry } from "@iz/schema";
-import { Button, CalmToggle, FxLayers, GlitchText, useFxLive, useSessionStore } from "@iz/ui";
+import { Button, CalmToggle, FxLayers, GlitchText, SceneTape, Stamp, useFxLive, useSessionStore } from "@iz/ui";
 
 /**
  * Landing page (§11.3, 2026-12 redesign): a boot console that "finds" a dead
@@ -18,14 +18,14 @@ const REPO_URL = "https://github.com/labib-morol/internet-zero";
 type BootLine = { text: string; tone?: "warn" | "bad" | "hi" };
 
 const BOOT: BootLine[] = [
-  { text: "$ iz-link --probe 0.0.0.0/dead", tone: "hi" },
-  { text: "[ ok ] routing through 3 decommissioned relays" },
-  { text: "[ ok ] found hosts that should not answer" },
-  { text: "[ ok ] forge, mail, archive, terminal: still serving" },
-  { text: "[warn] company dissolved. power bill still paid.", tone: "warn" },
-  { text: "[warn] last login 03:14 by a deleted account", tone: "warn" },
-  { text: "[ !! ] another session is reading this network", tone: "bad" },
-  { text: "$ awaiting investigator", tone: "hi" },
+  { text: "DISPATCH 03:14  call logged, digital crimes unit", tone: "hi" },
+  { text: "[ ok ] report: a dissolved company's servers still answer" },
+  { text: "[ ok ] scene secured: forge, mail, archive, terminal" },
+  { text: "[ ok ] nothing touched. nothing removed." },
+  { text: "[warn] power bill still paid by someone", tone: "warn" },
+  { text: "[warn] last login by an account deleted weeks ago", tone: "warn" },
+  { text: "[ !! ] another session is reading the scene", tone: "bad" },
+  { text: "$ awaiting detective", tone: "hi" },
 ];
 
 const DIFFICULTY_LABEL: Record<string, string> = { tutorial: "tutorial", easy: "easy", medium: "medium", hard: "hard" };
@@ -61,7 +61,7 @@ function BootConsole(): ReactNode {
     return () => clearTimeout(timer);
   }, [count, live]);
   return (
-    <pre className="iz-boot" aria-label="Connection log">
+    <pre className="iz-boot" aria-label="Dispatch log">
       {BOOT.slice(0, count).map((line, i) => (
         <div key={i} className={line.tone !== undefined ? `iz-boot__line--${line.tone}` : undefined}>
           {line.text}
@@ -96,7 +96,7 @@ export function LandingPage(): ReactNode {
         <span className="iz-menubar__brand">
           <GlitchText text="INTRANET ZERO" />
         </span>
-        <span className="iz-landing__tagline">the internet is your crime scene</span>
+        <span className="iz-landing__tagline">digital crimes unit · precinct zero</span>
         <span className="iz-menubar__spacer" />
         <nav aria-label="Site links" className="iz-landing__nav">
           <a href={REPO_URL}>Source</a>
@@ -106,45 +106,54 @@ export function LandingPage(): ReactNode {
         <CalmToggle />
       </header>
 
+      <SceneTape />
       <main className="iz-landing__main">
         <div className="iz-landing__hero">
           <div>
-            <p className="iz-landing__kicker">Case 0 · signal detected</p>
+            <p className="iz-landing__kicker">The internet is the crime scene</p>
             <h1 className="iz-landing__title">
               <GlitchText text="INTRANET" shiver />
               <span className="iz-landing__title-zero">ZERO</span>
             </h1>
-            <p className="iz-landing__lede">A dead company's servers just woke up. Find out why.</p>
+            <p className="iz-landing__lede">A dead company's servers are still answering. Work out what happened there.</p>
             <p className="iz-landing__sub">
-              Browse what they left behind: git repos, inboxes, archives, a forum and live terminals. Collect
-              evidence, link it into claims, and file the report that proves what happened. Every case is a
-              fictional internet; every answer is hidden in it.
+              Walk the scene they left behind: git repos, inboxes, archives, a forum and live terminals. Bag what
+              matters as numbered exhibits, pin them to the case board, connect them with string, and file the
+              report that proves it. Every case is a fictional internet, and every answer is somewhere in it.
             </p>
           </div>
           <BootConsole />
         </div>
 
         <div className="iz-landing__filecard">
-          <span className="iz-landing__filetab">OPEN CASE</span>
+          <span className="iz-landing__filetab">CASE No. IZ-0001 · TRAINING FILE</span>
           <div className="iz-landing__filebody">
+            <div className="iz-landing__stamps">
+              <Stamp>UNSOLVED</Stamp>
+              <Stamp tone="black">ASSIGNED: YOU</Stamp>
+            </div>
+            <p className="iz-landing__formlabel">Incident report</p>
             <h2 className="iz-landing__case-title">{tutorial?.title ?? "Lost and Found"}</h2>
             <p className="iz-landing__worldnote">
-              {tutorial?.summary ?? "An intern lost the office printer password. Find it."} Start here: a short first case
-              that teaches every tool.
+              {tutorial?.summary ?? "An intern lost the office printer password. Find it."} A short first case
+              that teaches every tool in the kit.
             </p>
             <dl className="iz-landing__facts">
-              <dt>Mode</dt>
-              <dd>solo, or a team of up to six on one shared case</dd>
-              <dt>Services</dt>
+              <dt>Scene</dt>
               <dd>{tutorial !== undefined ? tutorial.services.join(" · ") : "forge · mail · terminal · forum"}</dd>
+              <dt>Detectives</dt>
+              <dd>solo, or a squad of up to six on one shared case file</dd>
               <dt>Agents</dt>
-              <dd>the same case is playable over MCP</dd>
+              <dd>the same case can be worked over MCP</dd>
             </dl>
-            <div className="iz-landing__cta-row">
-              <Button variant="primary" className="iz-landing__cta" onClick={() => void startGuest(TUTORIAL_WORLD_ID)} disabled={starting}>
-                {starting ? "Opening…" : "Open the case"}
-              </Button>
-              <span className="iz-landing__note">Runs as a guest. No account: a recovery code is your only key.</span>
+            <div className="iz-landing__seal">
+              <span className="iz-landing__seal-strip" aria-hidden="true">EVIDENCE · SEALED · DO NOT OPEN WITHOUT AUTHORITY · EVIDENCE · SEALED</span>
+              <div className="iz-landing__cta-row">
+                <Button variant="primary" className="iz-landing__cta" onClick={() => void startGuest(TUTORIAL_WORLD_ID)} disabled={starting}>
+                  {starting ? "Breaking the seal…" : "Open the case"}
+                </Button>
+                <span className="iz-landing__note">Breaks the seal as a guest. No account: a recovery code is your only key.</span>
+              </div>
             </div>
             {error !== undefined && (
               <p role="alert" style={{ color: "var(--iz-bad)", fontSize: 13, marginBottom: 0 }}>
@@ -173,11 +182,13 @@ export function LandingPage(): ReactNode {
         {others.length > 0 && (
           <section aria-labelledby="iz-cases-heading" className="iz-landing__cases">
             <h2 id="iz-cases-heading" className="iz-landing__cases-title">
-              Open cases
+              Open cases on the board
             </h2>
             <div className="iz-landing__case-grid">
               {others.map((world) => (
                 <article key={world.worldId} className="iz-casecard">
+                  <span className="iz-casecard__pin" aria-hidden="true" />
+                  <Stamp>UNSOLVED</Stamp>
                   <div className="iz-casecard__meta">
                     {world.difficulty !== undefined && <span className={`iz-casecard__diff iz-casecard__diff--${world.difficulty}`}>{DIFFICULTY_LABEL[world.difficulty]}</span>}
                     {world.minutes !== undefined && <span>~{world.minutes} min</span>}
@@ -198,18 +209,18 @@ export function LandingPage(): ReactNode {
         <div className="iz-landing__sections">
           <section className="iz-landing__section">
             <span className="iz-landing__section-num">01</span>
-            <h2>Play with friends</h2>
+            <h2>Work it as a squad</h2>
             <p>
-              Up to six investigators share one live case stream. Mint an invite code from the Teams panel and
-              everyone sees the same evidence board.
+              Up to six detectives share one live case file. Mint an invite code from the Team panel and everyone
+              sees the same exhibits, the same board and the same string.
             </p>
           </section>
           <section className="iz-landing__section">
             <span className="iz-landing__section-num">02</span>
-            <h2>Build your own world</h2>
+            <h2>Stage your own scene</h2>
             <p>
-              Worlds are YAML and Markdown, compiled and checked by the engine. Fork it and make your own dead
-              company. <a href={`${REPO_URL}/tree/main/docs/world-format`}>World format →</a>
+              Cases are YAML and Markdown, compiled and checked by the engine so every clue is reachable and no
+              answer leaks. Fork it and build your own dead company. <a href={`${REPO_URL}/tree/main/docs/world-format`}>World format →</a>
             </p>
           </section>
           <section className="iz-landing__section">
