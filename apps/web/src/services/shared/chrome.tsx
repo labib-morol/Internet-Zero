@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { IdentityRef } from "@iz/schema";
 import { exhibitFor, useSessionStore } from "@iz/ui";
 import { useBrowserStore } from "../../browser/store.js";
@@ -57,10 +57,12 @@ export interface CollectButtonProps {
 export function CollectButton({ artifactId, label, onCollect }: CollectButtonProps): ReactNode {
   // A string, not an object: zustand selectors must return stable values.
   const exhibit = useSessionStore((s) => exhibitFor(s.state, artifactId)?.label);
+  // A short zip-and-seal animation on the bag after each press (CSS; off in Calm mode).
+  const [bagging, setBagging] = useState(false);
   return (
-    <span className="iz-collect">
+    <span className={`iz-collect${bagging ? " is-bagging" : ""}`}>
       {exhibit !== undefined && (
-        <span className="iz-collect__tag" title={`Bagged as ${exhibit}`}>
+        <span className="iz-collect__tag" key={exhibit} title={`Bagged as ${exhibit}`}>
           {exhibit}
         </span>
       )}
@@ -68,13 +70,17 @@ export function CollectButton({ artifactId, label, onCollect }: CollectButtonPro
         type="button"
         className="iz-collectbtn"
         aria-label={`Collect evidence: ${label}`}
-        onClick={() => onCollect(artifactId, label)}
+        onClick={() => {
+          setBagging(true);
+          setTimeout(() => setBagging(false), 800);
+          onCollect(artifactId, label);
+        }}
       >
-        <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+        <svg className="iz-collectbtn__bag" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M3 4h10l-1 10H4L3 4Z M5.5 4V2.5h5V4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
           <path d="M5 7.5h6" stroke="currentColor" strokeWidth="1.5" />
         </svg>
-        {exhibit !== undefined ? "Bag again" : "Bag as evidence"}
+        <span>{exhibit !== undefined ? "Bag again" : "Bag it"}</span>
       </button>
     </span>
   );

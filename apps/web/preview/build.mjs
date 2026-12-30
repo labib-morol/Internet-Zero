@@ -88,9 +88,11 @@ const page = (title, body) => `<!doctype html>
   .iz-preview-nav a[aria-current] { background: rgba(0,255,224,.16); color: #fff; }
 </style>
 </head>
-<body><div id="root">${body}</div>${nav(title)}</body>
+<body><div id="root">${body}</div>${nav(title)}${title === "Briefing" ? BRIEF_SCRIPT : ""}</body>
 </html>
 `;
+// The static briefing pages are one file per step; this wires Next / Back / Skip between them.
+const BRIEF_SCRIPT = `<script>{const f=["briefing.html","briefing-2.html","briefing-3.html","briefing-4.html","briefing-5.html"];const here=f.indexOf(location.pathname.split("/").pop());for(const b of document.querySelectorAll(".iz-brief button")){b.addEventListener("click",()=>{const t=b.textContent.trim();location.href=t==="Next"?f[here+1]:t==="Back"?f[here-1]:"forge.html";});}}</script>`;
 const SCENES = [
   ["index.html", "Landing"],
   ["forge.html", "Forge: the poisoned commit"],
@@ -98,6 +100,7 @@ const SCENES = [
   ["forum.html", "Forum: the rewritten statement"],
   ["terminal.html", "Build node"],
   ["board.html", "Case board"],
+  ["briefing.html", "Briefing"],
 ];
 function nav(current) {
   return `<nav class="iz-preview-nav" aria-label="Preview scenes">${SCENES.map(([href, label]) => `<a href="${href}"${label === current ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`;
@@ -124,5 +127,17 @@ writeFileSync(resolve(out, "terminal.html"), page("Build node", desktop([
 ], { terminal: { host: "ci.corvid.crv", lines: termLines, geometry: { x: 180, y: 110, w: 820, h: 520 } }, focus: 1 })));
 writeFileSync(resolve(out, "board.html"), page("Case board", desktop([
   await pane("Browser: Repair ticket", "mail.corvid.crv", "mb.juno/inbox/a.m-fixpoint-1", "mail", { x: 24, y: 20, w: 560, h: 520 }),
-], { board: { geometry: { x: 140, y: 60, w: 900, h: 600 } }, focus: 1 })));
+], {
+  board: { geometry: { x: 140, y: 60, w: 900, h: 600 } },
+  focus: 1,
+  notes: [
+    { key: "exhibit", title: "Exhibit logged", text: "Pin it on the Board (Alt+4).", icon: "bag" },
+    { key: "string", title: "String attached", text: "Linked exhibits can close a question.", icon: "string" },
+  ],
+})));
+for (const [i, name] of ["briefing.html", "briefing-2.html", "briefing-3.html", "briefing-4.html", "briefing-5.html"].entries()) {
+  writeFileSync(resolve(out, name), page("Briefing", desktop([
+    await pane("Browser: corvid/quill", "forge.corvid.crv", "corvid/quill", "forge", { x: 24, y: 20, w: 760, h: 600 }),
+  ], { briefingStep: i, focus: 0 })));
+}
 process.stdout.write(`preview written to ${out}\n`);

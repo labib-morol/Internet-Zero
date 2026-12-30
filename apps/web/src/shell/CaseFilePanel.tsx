@@ -214,7 +214,7 @@ export function CaseFilePanel({ onClose, initialCase }: {
         <p className="iz-casefile__caseno">CASE No. {caseNumber(state.worldId, state.teamId, state.startedAt)}</p>
         <h2 className="iz-casefile__title">CASE FILE</h2>
         <p className="iz-casefile__world">{world?.title ?? state.worldId}</p>
-        <p className="iz-casefile__opened">Opened {state.startedAt.slice(0, 10)} · {solved.length === 0 ? "no findings yet" : `${solved.length} finding${solved.length === 1 ? "" : "s"} confirmed`}</p>
+        <p className="iz-casefile__opened">Opened {state.startedAt.slice(0, 10)}</p>
         <Stamp>CONFIDENTIAL</Stamp>
       </div>
 
@@ -281,7 +281,7 @@ export function CaseFilePanel({ onClose, initialCase }: {
         <p className="iz-casefile__label">Open reports</p>
         {reports.length === 0 ? (
           <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>
-            No report forms are available yet.
+            None yet.
           </p>
         ) : (
           reports.map((report) => {
@@ -364,7 +364,7 @@ export function CaseFilePanel({ onClose, initialCase }: {
         <p className="iz-casefile__label">Confirmed findings ({solved.length})</p>
         {solved.length === 0 ? (
           <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>
-            None yet. Gates open as you find evidence and answer questions.
+            None yet.
           </p>
         ) : (
           <ul className="iz-casefile__list">
@@ -398,7 +398,7 @@ export function CaseFilePanel({ onClose, initialCase }: {
       <div className="iz-casefile__section">
         <p className="iz-casefile__label">Hints used</p>
         {Object.keys(state.hintsUsed).length === 0 ? (
-          <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>None. Hints cost score.</p>
+          <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>None.</p>
         ) : (
           <ul className="iz-casefile__list">
             {Object.entries(state.hintsUsed).map(([gateId, tier]) => (
@@ -434,18 +434,32 @@ function OpenGateCard({ gate, answer, onAnswer, onSubmit, feedback, hints, usedT
   const nextTier = (usedTier + 1) as 1 | 2 | 3;
   const nextCost = gate.hints.find((h) => h.tier === nextTier)?.cost;
   const canRequest = usedTier < 3 && (gate.hints.length === 0 || nextCost !== undefined);
-  const how: Record<OpenGate["kind"], string> = {
-    answer: "Type the answer when you have it.",
-    evidenceSet: "Opens by itself once the right evidence is collected, and linked on the board when the question asks for a link.",
-    report: "Opens when you file the report below.",
-    terminal: gate.host !== undefined ? `Opens when you read the right file on ${gate.host}.` : "Opens when you read the right file on a node.",
+  // How a question closes, as a short icon chip; the full sentence is its accessible name.
+  const how: Record<OpenGate["kind"], { short: string; long: string; icon: ReactNode }> = {
+    answer: { short: "answer", long: "Type the answer when you have it.", icon: <path d="M2 5h12v6H2z M4.5 8h1 M7.5 8h1 M10.5 8h1" /> },
+    evidenceSet: {
+      short: "bag + link",
+      long: "Opens by itself once the right evidence is bagged, and linked on the board when the question asks for a link.",
+      icon: <path d="M3 4h10l-1 9H4z M5.5 4V2.5h5V4 M5 7.5h6" />,
+    },
+    report: { short: "file report", long: "Opens when you file the report below.", icon: <path d="M4 2h6l3 3v9H4z M6 8h5 M6 11h5" /> },
+    terminal: {
+      short: gate.host ?? "terminal",
+      long: gate.host !== undefined ? `Opens when you read the right file on ${gate.host}.` : "Opens when you read the right file on a node.",
+      icon: <path d="M2 3h12v10H2z M4.5 6.5l2 1.5-2 1.5 M8 10h3.5" />,
+    },
   };
   return (
     <div className={`iz-gatecard iz-gatecard--${gate.kind}`}>
       <p className="iz-gatecard__title">{gate.title}</p>
       <p className="iz-gatecard__id">{gate.gateId}</p>
       {gate.prompt !== undefined && <p className="iz-gatecard__prompt">{gate.prompt}</p>}
-      <p className="iz-gatecard__how">{how[gate.kind]}</p>
+      <p className="iz-gatecard__how" aria-label={how[gate.kind].long} title={how[gate.kind].long}>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+          {how[gate.kind].icon}
+        </svg>
+        <span aria-hidden="true">{how[gate.kind].short}</span>
+      </p>
       {gate.kind === "answer" && (
         <form className="iz-caseform" onSubmit={onSubmit} aria-label={`Answer gate ${gate.title}`}>
           <div className="iz-caseform__row">
@@ -473,13 +487,17 @@ function OpenGateCard({ gate, answer, onAnswer, onSubmit, feedback, hints, usedT
         <div className="iz-gatecard__hintrow">
           <button
             type="button"
-            className="iz-btn iz-btn--quiet"
-            style={{ padding: "2px 8px", fontSize: 11.5 }}
+            className="iz-btn iz-btn--quiet iz-hintbtn"
+            aria-label={`Request hint (tier ${nextTier})`}
+            title={nextCost !== undefined ? `Hint ${nextTier} of 3 costs ${nextCost} points` : `Hint ${nextTier} of 3`}
             onClick={() => onRequestHint(nextTier)}
           >
-            Request hint (tier {nextTier})
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <path d="M8 1.8a4.2 4.2 0 0 0-2.4 7.6V11h4.8V9.4A4.2 4.2 0 0 0 8 1.8Z M6 13.5h4" />
+            </svg>
+            <span aria-hidden="true">hint {nextTier}</span>
           </button>
-          {nextCost !== undefined && <span className="iz-gatecard__cost">costs {nextCost} points</span>}
+          {nextCost !== undefined && <span className="iz-gatecard__cost">−{nextCost}</span>}
         </div>
       )}
       {hints.map((hint) => (
@@ -501,7 +519,7 @@ function EvidenceLocker({ items }: { items: Exhibit[] }): ReactNode {
       <p className="iz-casefile__label">Evidence locker ({items.length})</p>
       {items.length === 0 ? (
         <p style={{ margin: 0, color: "var(--iz-faint)", fontSize: 12.5 }}>
-          Nothing bagged yet. Use Bag as evidence on any page, file or message.
+          Empty. Bag pages, mail and files you find.
         </p>
       ) : (
         <ol className="iz-locker" aria-label="Evidence locker">

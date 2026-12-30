@@ -73,6 +73,14 @@ function BootConsole(): ReactNode {
   );
 }
 
+function LoopIcon({ d }: { d: string }): ReactNode {
+  return (
+    <svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
 export function LandingPage(): ReactNode {
   const status = useSessionStore((s) => s.status);
   const error = useSessionStore((s) => s.error);
@@ -80,6 +88,20 @@ export function LandingPage(): ReactNode {
   const resume = useSessionStore((s) => s.resume);
   const catalog = useCatalog();
   const [recoveryCode, setRecoveryCode] = useState("");
+  const live = useFxLive();
+  // Opening a case tears the evidence seal first (instant in Calm mode).
+  const [breaking, setBreaking] = useState(false);
+  const breakSeal = (worldId: string): void => {
+    if (!live) {
+      void startGuest(worldId);
+      return;
+    }
+    setBreaking(true);
+    setTimeout(() => {
+      setBreaking(false);
+      void startGuest(worldId);
+    }, 650);
+  };
 
   const tutorial = catalog.find((w) => w.worldId === TUTORIAL_WORLD_ID);
   const others = catalog.filter((w) => w.worldId !== TUTORIAL_WORLD_ID);
@@ -115,12 +137,13 @@ export function LandingPage(): ReactNode {
               <GlitchText text="INTRANET" shiver />
               <span className="iz-landing__title-zero">ZERO</span>
             </h1>
-            <p className="iz-landing__lede">A dead company's servers are still answering. Work out what happened there.</p>
-            <p className="iz-landing__sub">
-              Walk the scene they left behind: git repos, inboxes, archives, a forum and live terminals. Bag what
-              matters as numbered exhibits, pin them to the case board, connect them with string, and file the
-              report that proves it. Every case is a fictional internet, and every answer is somewhere in it.
-            </p>
+            <p className="iz-landing__lede">A dead company's servers are still answering.</p>
+            <ol className="iz-landing__loop" aria-label="How a case works">
+              <li><LoopIcon d="M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z M10.3 10.3l3.7 3.7" />walk the scene</li>
+              <li><LoopIcon d="M3 4h10l-1 10H4z M5.5 4V2.5h5V4 M5 7.5h6" />bag evidence</li>
+              <li><LoopIcon d="M3 4.5a1.5 1.5 0 1 0 0 .01 M13 11.5a1.5 1.5 0 1 0 0 .01 M3 4.5C8 12 9 3 13 11.5" />connect it</li>
+              <li><LoopIcon d="M6 2h4v5H6z M3 9h10v3H3z M2 14h12" />file the report</li>
+            </ol>
           </div>
           <BootConsole />
         </div>
@@ -134,25 +157,20 @@ export function LandingPage(): ReactNode {
             </div>
             <p className="iz-landing__formlabel">Incident report</p>
             <h2 className="iz-landing__case-title">{tutorial?.title ?? "Lost and Found"}</h2>
-            <p className="iz-landing__worldnote">
-              {tutorial?.summary ?? "An intern lost the office printer password. Find it."} A short first case
-              that teaches every tool in the kit.
-            </p>
+            <p className="iz-landing__worldnote">{tutorial?.summary ?? "An intern lost the office printer password. Find it."}</p>
             <dl className="iz-landing__facts">
               <dt>Scene</dt>
               <dd>{tutorial !== undefined ? tutorial.services.join(" · ") : "forge · mail · terminal · forum"}</dd>
-              <dt>Detectives</dt>
-              <dd>solo, or a squad of up to six on one shared case file</dd>
-              <dt>Agents</dt>
-              <dd>the same case can be worked over MCP</dd>
+              <dt>Time</dt>
+              <dd>~{tutorial?.minutes ?? 15} min · solo or up to six</dd>
             </dl>
-            <div className="iz-landing__seal">
+            <div className={`iz-landing__seal${breaking ? " is-breaking" : ""}`}>
               <span className="iz-landing__seal-strip" aria-hidden="true">EVIDENCE · SEALED · DO NOT OPEN WITHOUT AUTHORITY · EVIDENCE · SEALED</span>
               <div className="iz-landing__cta-row">
-                <Button variant="primary" className="iz-landing__cta" onClick={() => void startGuest(TUTORIAL_WORLD_ID)} disabled={starting}>
-                  {starting ? "Breaking the seal…" : "Open the case"}
+                <Button variant="primary" className="iz-landing__cta" onClick={() => breakSeal(TUTORIAL_WORLD_ID)} disabled={starting || breaking}>
+                  {starting || breaking ? "Breaking the seal…" : "Open the case"}
                 </Button>
-                <span className="iz-landing__note">Breaks the seal as a guest. No account: a recovery code is your only key.</span>
+                <span className="iz-landing__note">No account needed.</span>
               </div>
             </div>
             {error !== undefined && (
@@ -197,7 +215,7 @@ export function LandingPage(): ReactNode {
                   <h3 className="iz-casecard__title">{world.title}</h3>
                   <p className="iz-casecard__summary">{world.summary}</p>
                   {world.notes !== undefined && <p className="iz-casecard__notes">{world.notes}</p>}
-                  <Button onClick={() => void startGuest(world.worldId)} disabled={starting} aria-label={`Open case: ${world.title}`}>
+                  <Button onClick={() => breakSeal(world.worldId)} disabled={starting || breaking} aria-label={`Open case: ${world.title}`}>
                     Open case
                   </Button>
                 </article>
@@ -210,25 +228,20 @@ export function LandingPage(): ReactNode {
           <section className="iz-landing__section">
             <span className="iz-landing__section-num">01</span>
             <h2>Work it as a squad</h2>
-            <p>
-              Up to six detectives share one live case file. Mint an invite code from the Team panel and everyone
-              sees the same exhibits, the same board and the same string.
-            </p>
+            <p>Up to six detectives, one live case file.</p>
           </section>
           <section className="iz-landing__section">
             <span className="iz-landing__section-num">02</span>
             <h2>Stage your own scene</h2>
             <p>
-              Cases are YAML and Markdown, compiled and checked by the engine so every clue is reachable and no
-              answer leaks. Fork it and build your own dead company. <a href={`${REPO_URL}/tree/main/docs/world-format`}>World format →</a>
+              Cases are YAML and Markdown, checked by the engine. <a href={`${REPO_URL}/tree/main/docs/world-format`}>World format →</a>
             </p>
           </section>
           <section className="iz-landing__section">
             <span className="iz-landing__section-num">03</span>
             <h2>For agent researchers</h2>
             <p>
-              Agents play over MCP with exactly a player's permissions, graded against canon by replay. A benchmark
-              you can actually score. <a href={`${REPO_URL}/blob/main/docs/mcp/connect.md`}>MCP docs →</a>
+              Agents play over MCP, scored by replay. <a href={`${REPO_URL}/blob/main/docs/mcp/connect.md`}>MCP docs →</a>
             </p>
           </section>
         </div>

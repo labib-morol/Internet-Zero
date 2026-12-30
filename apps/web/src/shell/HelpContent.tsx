@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AgentConnection } from './AgentConnection.js';
 import { TeamsPanel } from './TeamsPanel.js';
+import { useBriefingStore } from './Briefing.js';
 
 /**
  * Help window content: the in-fiction field manual. Real content, no mocks.
@@ -9,6 +10,11 @@ export function HelpContent(): ReactNode {
   return (
     <div className="iz-doc">
       <h1>Field manual</h1>
+      <p>
+        <button type="button" className="iz-btn iz-btn--primary" onClick={() => useBriefingStore.getState().replay()}>
+          Replay the briefing
+        </button>
+      </p>
       <h2>Browsing</h2>
       <p>
         Type an address — <code>host/path</code> — into the browser's address bar and press Enter.
@@ -16,7 +22,7 @@ export function HelpContent(): ReactNode {
       </p>
       <h2>Evidence</h2>
       <p>
-        Pages offer a <strong>Collect</strong> button on collectible material. You can also select any
+        Pages offer a <strong>Bag as evidence</strong> button on collectible material. You can also select any
         text on a page and press <span className="iz-kbd">C</span> to collect the exact range you
         selected. Collected evidence appears in your case file and notebook.
       </p>

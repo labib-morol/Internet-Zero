@@ -215,3 +215,19 @@ accepted, and a sealed case folder on the landing page. Accessible names stay un
 ("Collect evidence: …", "Open the case", "Case file"), so keyboard play and the e2e suite
 keep working. The board now renders its nodes on first paint (and on the server for the
 static preview) instead of after an effect.
+
+### D33 — Less text, more motion, and a newcomer guide
+Owner feedback: too much on-screen text, too little motion, and no guide for newcomers.
+Before this pass the only onboarding was the tutorial case itself, gate prompts, paid hints
+and a static text "Field manual" in Help. Added: a five-card animated **briefing** on first
+run (open the case, walk the scene, bag evidence, pin and connect, file the report),
+skippable with Esc and replayable from the menu bar and the Field manual
+(`apps/web/src/shell/Briefing.tsx`, localStorage `iz.briefing.v1`); **field notes**, one
+short tip the first time each mechanic shows up (`FieldNotes.tsx`, `iz.fieldnotes.v1`).
+Text cuts: icon-only dock with a name tag on hover, icon chips for how a question closes,
+"hint 1 · −10" buttons, short empty states, a four-icon loop on the landing page.
+Motion (CSS only, off under Calm mode and reduced motion): lamp flicker and drifting dust,
+folders sliding in, stamps and exhibit tags landing, the bag shaking when you bag evidence,
+pins dropping and red string drawing itself on the board, the seal tearing when a case
+opens, a stamp slam on findings. Accessible names are unchanged; the e2e suite now skips
+the briefing after the recovery-code modal.

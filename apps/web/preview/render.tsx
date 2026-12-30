@@ -12,6 +12,8 @@ import { LandingPage } from "../src/landing/LandingPage.js";
 import { ViewRenderer } from "../src/browser/ViewRenderer.js";
 import { CaseFilePanel } from "../src/shell/CaseFilePanel.js";
 import { BoardWindow } from "../src/board/index.js";
+import { Briefing, BriefingButton, useBriefingStore } from "../src/shell/Briefing.js";
+import { FieldNotes, useFieldNotes, type FieldNote } from "../src/shell/FieldNotes.js";
 
 export interface PreviewPane {
   title: string;
@@ -83,8 +85,16 @@ export function renderDesktop(input: {
   panes: PreviewPane[];
   terminal?: TerminalPane;
   board?: { geometry: { x: number; y: number; w: number; h: number } };
+  briefingStep?: number;
+  notes?: FieldNote[];
   focus: number;
 }): string {
+  // Server rendering reads zustand's initial state, so seed it per scene.
+  const brief = { open: input.briefingStep !== undefined, step: input.briefingStep ?? 0 };
+  Object.assign(useBriefingStore.getInitialState(), brief);
+  useBriefingStore.setState(brief);
+  Object.assign(useFieldNotes.getInitialState(), { notes: input.notes ?? [] });
+  useFieldNotes.setState({ notes: input.notes ?? [] });
   // React renders zustand stores from their initial state on the server, so
   // seed that object (preview only; the live app never does this).
   Object.assign(useSessionStore.getInitialState(), { state: input.state, world: input.world, connection: "online" });
@@ -111,6 +121,7 @@ export function renderDesktop(input: {
   return renderToStaticMarkup(
     <div className="iz-root iz-desktop iz-fx-live">
       <MenuBar sessionName="guest" worldTitle={input.worldTitle} startedAt={input.startedAt} connection="online" caseNo={caseNumber(input.state.worldId, input.state.teamId, input.state.startedAt)}>
+        <BriefingButton />
         <CalmToggle />
         <button type="button" className="iz-btn iz-btn--quiet" aria-pressed>Case file</button>
         <button type="button" className="iz-btn iz-btn--quiet">Sign out</button>
@@ -120,7 +131,9 @@ export function renderDesktop(input: {
         <CaseFilePanel onClose={() => undefined} initialCase={input.caseFile} />
       </div>
       <Dock apps={DOCK} openIds={new Set(["browser", "terminal"])} onActivate={() => undefined} />
+      <FieldNotes />
       <FxLayers />
+      <Briefing />
     </div>
   );
 }

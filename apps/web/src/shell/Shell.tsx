@@ -11,6 +11,8 @@ import { HelpContent } from "./HelpContent.js";
 import { DOCK_ORDER, activateByHotkey, useWindowsStore, type AppId, type ManagedWindow } from "./windows.js";
 import { Dock } from "@iz/ui";
 import { RecoveryModal } from "../shared/RecoveryModal.js";
+import { Briefing, BriefingButton, useBriefingStore } from "./Briefing.js";
+import { FIELD_NOTES, FieldNotes, useFieldNotes } from "./FieldNotes.js";
 
 /**
  * Desktop shell (§11.1): menu bar, dock, window manager, case file panel.
@@ -94,6 +96,31 @@ export function Shell(): ReactNode {
   const activate = useWindowsStore((s) => s.activate);
 
   const [caseOpen, setCaseOpen] = useState(false);
+
+  // First run: the briefing opens once the recovery code has been saved.
+  const briefingOpen = useBriefingStore((s) => s.open);
+  useEffect(() => {
+    if (pendingRecoveryCode === undefined) useBriefingStore.getState().showIfNew();
+  }, [pendingRecoveryCode]);
+
+  // Field notes: one tip the first time each mechanic shows up.
+  const evidenceCount = useSessionStore((s) => Object.keys(s.state?.evidence ?? {}).length);
+  const linkCount = useSessionStore((s) => Object.keys(s.state?.links ?? {}).length);
+  const solvedCount = useSessionStore((s) => Object.keys(s.state?.solvedGates ?? {}).length);
+  const refusedOpen = useSessionStore((s) =>
+    Object.entries(s.state?.attempts ?? {}).some(([gateId, list]) => list.length > 0 && s.state?.solvedGates[gateId] === undefined)
+  );
+  const terminalOpen = useWindowsStore((s) => s.windows.some((w) => w.appId === "terminal"));
+  useEffect(() => {
+    if (briefingOpen || pendingRecoveryCode !== undefined) return;
+    const { noteOnce } = useFieldNotes.getState();
+    if (sceneEntry !== undefined) noteOnce(FIELD_NOTES.scene);
+    if (evidenceCount > 0) noteOnce(FIELD_NOTES.exhibit);
+    if (linkCount > 0) noteOnce(FIELD_NOTES.string);
+    if (solvedCount > 0) noteOnce(FIELD_NOTES.finding);
+    if (terminalOpen) noteOnce(FIELD_NOTES.terminal);
+    if (refusedOpen) noteOnce(FIELD_NOTES.refused);
+  }, [briefingOpen, pendingRecoveryCode, sceneEntry, evidenceCount, linkCount, solvedCount, terminalOpen, refusedOpen]);
   const didEntryNav = useRef(false);
 
   // ACCESS GRANTED: a gate solved by anyone on the team after the desktop
@@ -166,6 +193,7 @@ export function Shell(): ReactNode {
   return (
     <div className="iz-root iz-desktop iz-fx-live">
       <MenuBar sessionName={sessionName} worldTitle={worldTitle} startedAt={startedAt} connection={connection} {...(caseNo !== undefined ? { caseNo } : {})}>
+        <BriefingButton />
         <CalmToggle />
         <button
           type="button"
@@ -214,8 +242,8 @@ export function Shell(): ReactNode {
           ))}
           {windows.length === 0 && (
             <div className="iz-desktop__empty">
-              <p className="iz-desktop__empty-title">No scene under examination.</p>
-              <p>The case file is on the right. Open the Browser from the dock to walk the scene, or press <kbd className="iz-kbd">Alt</kbd>+<kbd className="iz-kbd">1</kbd>.</p>
+              <p className="iz-desktop__empty-title">No scene open.</p>
+              <p><kbd className="iz-kbd">Alt</kbd>+<kbd className="iz-kbd">1</kbd></p>
             </div>
           )}
         </div>
@@ -243,8 +271,10 @@ export function Shell(): ReactNode {
         <Dock apps={DOCK_ORDER} openIds={openIds} onActivate={onDockActivate} />
       )}
 
+      <FieldNotes />
       <FxLayers />
       <Breach />
+      <Briefing />
       {pendingRecoveryCode !== undefined && (
         <RecoveryModal code={pendingRecoveryCode} onConfirm={dismissRecoveryCode} />
       )}
